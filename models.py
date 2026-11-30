@@ -176,7 +176,8 @@ class Venta(db.Model):
     facturada = db.Column(db.Boolean, default=False)
     devuelta = db.Column(db.Boolean, default=False)
     motivo_devolucion = db.Column(db.String(255), nullable=True)
-    metodo_pago = db.Column(db.String(50), default='Efectivo') # ✅ NUEVO CAMPO
+    metodo_pago = db.Column(db.String(50), default='Efectivo')
+    pagado = db.Column(db.Boolean, default=True) # ✅ ¡ESTA ES LA LÍNEA QUE FALTABA!
 
     detalles = db.relationship(
         'VentaDetalle',
