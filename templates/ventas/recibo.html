@@ -7,7 +7,6 @@
         <div>
             <button onclick="window.print()" class="btn btn-primary me-2">🖨️ Imprimir Recibo</button>
             
-            <!-- ✅ FORMULARIO DE DEVOLUCIÓN -->
             {% if not venta.devuelta %}
             <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="d-inline-flex align-items-center gap-2 bg-light p-2 rounded border border-danger" onsubmit="return confirm('¿Estás seguro de registrar la devolución? El inventario será reintegrado.');">
                 <select name="motivo_devolucion" class="form-select form-select-sm border-danger" style="width: 220px;" required>
@@ -46,10 +45,14 @@
             </small>
         </div>
 
-        <!-- ✅ Folio, Estado Fiscal y Método de Pago -->
-        <div class="d-flex justify-content-between align-items-center my-2" style="font-size: 14px;">
+        <!-- ✅ Folio, Canal de Venta, Estado Fiscal y Método de Pago -->
+        <div class="d-flex justify-content-between align-items-start my-2" style="font-size: 14px;">
             <div>
-                <strong>Folio:</strong> <span class="fw-bold">{{ venta.folio }}</span>
+                <div><strong>Folio:</strong> <span class="fw-bold">{{ venta.folio }}</span></div>
+                <div class="mt-1">
+                    <strong>Canal de Venta:</strong> 
+                    <span class="fw-bold">{{ venta.canal or 'Mostrador' }}</span>
+                </div>
             </div>
             <div class="text-end">
                 <div>
@@ -125,13 +128,28 @@
                 </tr>
                 {% endfor %}
             </tbody>
-            <tfoot>
-                <tr>
-                    <td colspan="4" class="text-end fw-bold">GRAN TOTAL</td>
-                    <td class="text-end fw-bold bg-light">${{ "%.2f"|format(venta.total) }}</td>
-                </tr>
-            </tfoot>
         </table>
+
+        <!-- ✅ Desglose de IVA (16%) - Asumiendo que los precios ya incluyen IVA -->
+        {% set total_final = venta.total|float %}
+        {% set subtotal_sin_iva = total_final / 1.16 %}
+        {% set iva = total_final - subtotal_sin_iva %}
+        <div class="d-flex justify-content-end mt-2">
+            <table style="font-size: 13px; min-width: 280px;">
+                <tr>
+                    <td class="text-end pe-3">Subtotal (sin IVA):</td>
+                    <td class="text-end fw-bold">${{ "%.2f"|format(subtotal_sin_iva) }}</td>
+                </tr>
+                <tr>
+                    <td class="text-end pe-3">IVA (16%):</td>
+                    <td class="text-end fw-bold">${{ "%.2f"|format(iva) }}</td>
+                </tr>
+                <tr style="border-top: 2px solid #000;">
+                    <td class="text-end pe-3 fw-bold">GRAN TOTAL:</td>
+                    <td class="text-end fw-bold">${{ "%.2f"|format(total_final) }}</td>
+                </tr>
+            </table>
+        </div>
 
         <!-- Notas Legales / Comerciales -->
         <div class="mt-3 text-muted" style="font-size: 10px; line-height: 1.2;">
@@ -162,8 +180,19 @@
     </div>
 </div>
 
-<!-- Estilos específicos para impresión limpia -->
+<!-- Estilos específicos para impresión limpia (sin URL ni fecha del navegador) -->
 <style>
+@page {
+    margin: 10mm;
+    size: auto;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @top-center { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+    @bottom-center { content: none; }
+}
+
 @media print {
     body * {
         visibility: hidden;
