@@ -52,21 +52,34 @@
                             </label>
                         </div>
 
-                        <!-- ✅ Método de Pago -->
+                        <!-- ✅ Método de Pago (LISTA ACTUALIZADA Y COMPLETA) -->
                         <div class="mb-3">
                             <label class="form-label">Método de Pago</label>
                             <select name="metodo_pago" class="form-select" id="metodoPago" required onchange="toggleCredito()">
-                                <option value="Efectivo" {% if venta.metodo_pago == 'Efectivo' %}selected{% endif %}>Efectivo</option>
-                                <option value="Tarjeta de Crédito" {% if venta.metodo_pago == 'Tarjeta de Crédito' %}selected{% endif %}>Tarjeta de Crédito</option>
-                                <option value="Tarjeta de Débito" {% if venta.metodo_pago == 'Tarjeta de Débito' %}selected{% endif %}>Tarjeta de Débito</option>
-                                <option value="Vauchera ML" {% if venta.metodo_pago == 'Vauchera ML' %}selected{% endif %}>Vauchera ML</option>
-                                <option value="Transferencia" {% if venta.metodo_pago == 'Transferencia' %}selected{% endif %}>Transferencia</option>
-                                <option value="Crédito" {% if venta.metodo_pago == 'Crédito' %}selected{% endif %}>Crédito (A Plazos)</option>
+                                <optgroup label="Efectivo y Electrónico">
+                                    <option value="Efectivo" {% if venta.metodo_pago == 'Efectivo' %}selected{% endif %}>Efectivo</option>
+                                    <option value="Dinero Electrónico" {% if venta.metodo_pago == 'Dinero Electrónico' %}selected{% endif %}>Dinero Electrónico (Monedero/Billetera)</option>
+                                    <option value="SPEI" {% if venta.metodo_pago == 'SPEI' %}selected{% endif %}>Transferencia SPEI</option>
+                                </optgroup>
+                                <optgroup label="Tarjetas">
+                                    <option value="Tarjeta de Crédito" {% if venta.metodo_pago == 'Tarjeta de Crédito' %}selected{% endif %}>Tarjeta de Crédito</option>
+                                    <option value="Tarjeta de Débito" {% if venta.metodo_pago == 'Tarjeta de Débito' %}selected{% endif %}>Tarjeta de Débito</option>
+                                </optgroup>
+                                <optgroup label="Mercado Libre">
+                                    <option value="Vauchera ML" {% if venta.metodo_pago == 'Vauchera ML' %}selected{% endif %}>Vauchera Mercado Libre</option>
+                                    <option value="Mercado Pago" {% if venta.metodo_pago == 'Mercado Pago' %}selected{% endif %}>Mercado Pago</option>
+                                </optgroup>
+                                <optgroup label="Otros">
+                                    <option value="Crédito" {% if venta.metodo_pago == 'Crédito' %}selected{% endif %}>Crédito (A Plazos)</option>
+                                    <option value="Cheque" {% if venta.metodo_pago == 'Cheque' %}selected{% endif %}>Cheque</option>
+                                    <option value="PayPal" {% if venta.metodo_pago == 'PayPal' %}selected{% endif %}>PayPal</option>
+                                    <option value="Otro" {% if venta.metodo_pago == 'Otro' %}selected{% endif %}>Otro</option>
+                                </optgroup>
                             </select>
                         </div>
 
                         <!-- ✅ Checkbox de Pagado (solo visible si es Crédito) -->
-                        <div class="mb-3 form-check" id="seccionPagado" style="display: {% if venta.metodo_pago == 'Crédito' %}block{% else %}none{% endif %};">
+                        <div class="mb-3 form-check" id="seccionPagado" style="display: {% if venta.metodo_pago and 'Crédito' in venta.metodo_pago %}block{% else %}none{% endif %};">
                             <input class="form-check-input" type="checkbox" name="pagado" id="pagado" value="1" {% if venta.pagado %}checked{% endif %}>
                             <label class="form-check-label" for="pagado">
                                 ¿Ya se liquidó el crédito?
@@ -179,7 +192,7 @@ function actualizarSubtotalFila(row) {
 function toggleCredito() {
     const metodo = document.getElementById('metodoPago').value;
     const seccion = document.getElementById('seccionPagado');
-    if (metodo === 'Crédito') {
+    if (metodo.includes('Crédito')) {
         seccion.style.display = 'block';
     } else {
         seccion.style.display = 'none';

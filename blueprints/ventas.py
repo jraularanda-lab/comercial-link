@@ -185,7 +185,7 @@ def nueva():
         
         # ✅ Lógica correcta para el estado de pago (Crédito)
         pagado = True
-        if metodo_pago == 'Crédito':
+        if 'Crédito' in metodo_pago:
             pagado = request.form.get('pagado') == '1'
 
         fecha_venta = datetime.strptime(fecha_str, '%Y-%m-%d').date() if fecha_str else datetime.utcnow().date()
@@ -310,7 +310,7 @@ def editar(id):
         
         # Lógica de pagado
         pagado = True
-        if metodo_pago == 'Crédito':
+        if 'Crédito' in metodo_pago:
             pagado = request.form.get('pagado') == '1'
         venta.pagado = pagado
 

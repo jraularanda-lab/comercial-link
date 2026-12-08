@@ -66,7 +66,7 @@
                 <div class="mt-1">
                     <strong>Método de Pago:</strong> 
                     <span class="fw-bold">{{ venta.metodo_pago or 'Efectivo' }}</span>
-                    {% if venta.metodo_pago == 'Crédito' %}
+                    {% if 'Crédito' in venta.metodo_pago %}
                         {% if venta.pagado %}
                             <span class="badge bg-success ms-1">PAGADO</span>
                         {% else %}

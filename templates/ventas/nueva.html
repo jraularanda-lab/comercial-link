@@ -70,16 +70,29 @@
                             </label>
                         </div>
 
-                        <!-- ✅ Método de Pago -->
+                        <!-- ✅ Método de Pago (LISTA ACTUALIZADA Y COMPLETA) -->
                         <div class="mb-3">
                             <label class="form-label">Método de Pago</label>
                             <select name="metodo_pago" class="form-select" id="metodoPago" required onchange="toggleCredito()">
-                                <option value="Efectivo" selected>Efectivo</option>
-                                <option value="Tarjeta de Crédito">Tarjeta de Crédito</option>
-                                <option value="Tarjeta de Débito">Tarjeta de Débito</option>
-                                <option value="Vauchera ML">Vauchera ML</option>
-                                <option value="Transferencia">Transferencia</option>
-                                <option value="Crédito">Crédito (A Plazos)</option>
+                                <optgroup label="Efectivo y Electrónico">
+                                    <option value="Efectivo" selected>Efectivo</option>
+                                    <option value="Dinero Electrónico">Dinero Electrónico (Monedero/Billetera)</option>
+                                    <option value="SPEI">Transferencia SPEI</option>
+                                </optgroup>
+                                <optgroup label="Tarjetas">
+                                    <option value="Tarjeta de Crédito">Tarjeta de Crédito</option>
+                                    <option value="Tarjeta de Débito">Tarjeta de Débito</option>
+                                </optgroup>
+                                <optgroup label="Mercado Libre">
+                                    <option value="Vauchera ML">Vauchera Mercado Libre</option>
+                                    <option value="Mercado Pago">Mercado Pago</option>
+                                </optgroup>
+                                <optgroup label="Otros">
+                                    <option value="Crédito">Crédito (A Plazos)</option>
+                                    <option value="Cheque">Cheque</option>
+                                    <option value="PayPal">PayPal</option>
+                                    <option value="Otro">Otro</option>
+                                </optgroup>
                             </select>
                         </div>
 
@@ -157,7 +170,7 @@ function toggleNuevoCliente() {
 function toggleCredito() {
     const metodo = document.getElementById('metodoPago').value;
     const seccion = document.getElementById('seccionPagado');
-    if (metodo === 'Crédito') {
+    if (metodo.includes('Crédito')) {
         seccion.style.display = 'block';
     } else {
         seccion.style.display = 'none';
