@@ -158,7 +158,7 @@ class Inventario(db.Model):
     id_ubicacion = db.Column(db.BigInteger, nullable=True, default=1)
     existencia = db.Column(db.Integer, nullable=False, default=0)
     apartado = db.Column(db.Integer, nullable=False, default=0)
-    fecha_actualizacion = db.Column(db.DateTime, nullable=True) # Agregado por si acaso
+    fecha_actualizacion = db.Column(db.DateTime, nullable=True)
 
 
 class Venta(db.Model):
@@ -176,8 +176,12 @@ class Venta(db.Model):
     facturada = db.Column(db.Boolean, default=False)
     devuelta = db.Column(db.Boolean, default=False)
     motivo_devolucion = db.Column(db.String(255), nullable=True)
+    
+    # 👇 NUEVO CAMPO AGREGADO AQUÍ
+    devolucion_penalizada = db.Column(db.Boolean, default=False) 
+    
     metodo_pago = db.Column(db.String(50), default='Efectivo')
-    pagado = db.Column(db.Boolean, default=True) # ✅ ¡ESTA ES LA LÍNEA QUE FALTABA!
+    pagado = db.Column(db.Boolean, default=True)
 
     detalles = db.relationship(
         'VentaDetalle',

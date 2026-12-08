@@ -71,7 +71,7 @@
                         {% for v in ventas %}
                         <tr>
                             <td class="ps-3 fw-bold text-primary">#{{ v.folio or v.id }}</td>
-                            <td class="text-muted small">{{ v.fecha }}</td>
+                            <td class="text-muted small">{{ v.fecha.strftime('%Y-%m-%d') if v.fecha else '' }}</td>
                             <td class="fw-semibold text-dark">{{ v.cliente.nombre if v.cliente else 'Público General' }}</td>
                             <td class="text-center">
                                 {% if v.canal and 'Mercado' in v.canal %}
@@ -84,7 +84,7 @@
                             </td>
                             <td class="text-end fw-bold text-success">${{ "%.2f"|format(v.total) }}</td>
                             
-                            <!-- ✅ NUEVA CELDA DE MÉTODO DE PAGO Y ESTADO -->
+                            <!-- ✅ MÉTODO DE PAGO Y ESTADO -->
                             <td class="text-center">
                                 {% if v.metodo_pago == 'Crédito' %}
                                     {% if v.pagado %}
@@ -99,7 +99,11 @@
 
                             <!-- ✅ CELDA DE FACTURACIÓN Y DEVOLUCIÓN CON MOTIVO EN TOOLTIP -->
                             <td class="text-center">
-                                {% if v.devuelta %}
+                                {% if v.estatus == 'EN_TRANSITO_DEVOLUCION' %}
+                                    <span class="badge bg-warning text-dark px-2 py-1 d-block mb-1" title="Motivo: {{ v.motivo_devolucion or 'No especificado' }}">
+                                        <i class="fas fa-truck me-1"></i> En Tránsito
+                                    </span>
+                                {% elif v.devuelta or v.estatus == 'DEVUELTA' %}
                                     <span class="badge bg-danger px-2 py-1 d-block mb-1" title="Motivo: {{ v.motivo_devolucion or 'No especificado' }}">
                                         <i class="fas fa-undo me-1"></i> Devuelta
                                     </span>

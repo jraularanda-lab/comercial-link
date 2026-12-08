@@ -462,20 +462,30 @@ def registrar_devolucion(id_venta):
         return redirect(url_for('ventas.recibo', id_venta=venta.id))
 
     motivo = request.form.get('motivo_devolucion', 'Sin motivo especificado')
+    accion = request.form.get('accion') # 'transito' o 'recibido'
 
     try:
-        detalles = VentaDetalle.query.filter_by(id_venta=venta.id).all()
-        for detalle in detalles:
-            inv = Inventario.query.filter_by(id_producto=detalle.id_producto, id_ubicacion=1).first()
-            if inv:
-                inv.existencia += detalle.cantidad
-
-        venta.devuelta = True
-        venta.estatus = 'DEVUELTA'
-        venta.motivo_devolucion = motivo
+        if accion == 'transito':
+            # El paquete va de regreso. NO devolvemos stock todavía.
+            venta.estatus = 'EN_TRANSITO_DEVOLUCION'
+            venta.motivo_devolucion = motivo
+            flash('🚚 Venta marcada EN TRÁNSITO de devolución. El stock se actualizará cuando llegue.', 'info')
+        
+        elif accion == 'recibido':
+            # El paquete llegó a la tienda. Aquí SÍ devolvemos el stock.
+            detalles = VentaDetalle.query.filter_by(id_venta=venta.id).all()
+            for detalle in detalles:
+                inv = Inventario.query.filter_by(id_producto=detalle.id_producto, id_ubicacion=1).first()
+                if inv:
+                    inv.existencia += detalle.cantidad
+            
+            venta.devuelta = True
+            venta.estatus = 'DEVUELTA'
+            if motivo: # Si no se había puesto el motivo antes, lo guardamos
+                venta.motivo_devolucion = motivo
+            flash('✅ Devolución finalizada. El inventario ha sido reintegrado.', 'success')
         
         db.session.commit()
-        flash('✅ Devolución registrada. El inventario ha sido reintegrado.', 'success')
 
     except Exception as e:
         db.session.rollback()

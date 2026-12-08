@@ -7,28 +7,48 @@
         <div>
             <button onclick="window.print()" class="btn btn-primary me-2">🖨️ Imprimir Recibo</button>
             
-            {% if not venta.devuelta %}
-            <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="d-inline-flex align-items-center gap-2 bg-light p-2 rounded border border-danger" onsubmit="return confirm('¿Estás seguro de registrar la devolución? El inventario será reintegrado.');">
-                <select name="motivo_devolucion" class="form-select form-select-sm border-danger" style="width: 220px;" required>
-                    <option value="">-- Motivo de devolución --</option>
-                    <option value="No encontrado en domicilio">No encontrado en domicilio</option>
-                    <option value="Producto dañado (Paquetería)">Producto dañado (Paquetería)</option>
-                    <option value="Producto defectuoso (Fábrica)">Producto defectuoso (Fábrica)</option>
-                    <option value="Cliente se arrepintió">Cliente se arrepintió</option>
-                    <option value="Error de compra">Error de compra</option>
-                    <option value="Otro">Otro</option>
-                </select>
-                <button type="submit" class="btn btn-danger btn-sm text-nowrap">🔄 Registrar Devolución</button>
-            </form>
+            <!-- Lógica de estatus de la venta -->
+            {% if venta.estatus == 'EN_TRANSITO_DEVOLUCION' %}
+                
+                <div class="alert alert-warning d-inline-flex align-items-center py-2 px-3 mb-0 me-2 border-warning">
+                    <i class="fas fa-truck fa-2x me-2"></i>
+                    <div>
+                        <strong>EN TRÁNSITO</strong><br>
+                        <small>Motivo: {{ venta.motivo_devolucion }}</small>
+                    </div>
+                    <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="ms-3" onsubmit="return confirm('¿Confirmas que el producto ya llegó a tus manos? Se devolverá al inventario.');">
+                        <input type="hidden" name="accion" value="recibido">
+                        <button type="submit" class="btn btn-danger btn-sm text-nowrap">✅ Recibir en Almacén</button>
+                    </form>
+                </div>
+
+            {% elif not venta.devuelta %}
+                
+                <!-- Formulario para iniciar devolución -->
+                <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="d-inline-flex align-items-center gap-2 bg-light p-2 rounded border border-danger" onsubmit="return confirm('¿Estás seguro de marcar esta venta en tránsito de devolución?');">
+                    <input type="hidden" name="accion" value="transito">
+                    <select name="motivo_devolucion" class="form-select form-select-sm border-danger" style="width: 220px;" required>
+                        <option value="">-- Motivo --</option>
+                        <option value="No encontrado en domicilio">No encontrado en domicilio (Sin cobro)</option>
+                        <option value="Cliente rechazó paquete">Cliente rechazó paquete (Con cobro)</option>
+                        <option value="Producto dañado (Paquetería)">Producto dañado (Paquetería)</option>
+                        <option value="Producto defectuoso (Fábrica)">Producto defectuoso (Fábrica)</option>
+                        <option value="Error de compra">Error de compra</option>
+                    </select>
+                    <button type="submit" class="btn btn-warning btn-sm text-nowrap">🚚 Marcar En Tránsito</button>
+                </form>
+
             {% else %}
-            <div class="alert alert-danger d-inline-block py-1 px-3 mb-0">
-                <strong>VENTA DEVUELTA</strong> <br>
-                <small>Motivo: {{ venta.motivo_devolucion or 'No especificado' }}</small>
-            </div>
+                
+                <div class="alert alert-danger d-inline-block py-1 px-3 mb-0">
+                    <strong><i class="fas fa-check-double"></i> VENTA DEVUELTA</strong> <br>
+                    <small>Motivo: {{ venta.motivo_devolucion or 'No especificado' }}</small>
+                </div>
+                
             {% endif %}
 
-            <a href="{{ url_for('ventas.nueva') }}" class="btn btn-outline-primary me-2">+ Nueva Venta</a>
-            <a href="{{ url_for('ventas.index') }}" class="btn btn-secondary">Regresar al Listado</a>
+            <a href="{{ url_for('ventas.nueva') }}" class="btn btn-outline-primary ms-2 me-2">+ Nueva Venta</a>
+            <a href="{{ url_for('ventas.index') }}" class="btn btn-secondary">Regresar</a>
         </div>
     </div>
 
