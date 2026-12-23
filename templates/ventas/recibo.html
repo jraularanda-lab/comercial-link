@@ -65,7 +65,7 @@
             </small>
         </div>
 
-        <!-- ✅ Folio, Canal de Venta, Estado Fiscal y Método de Pago -->
+        <!-- Folio, Canal de Venta, Estado Fiscal y Método de Pago -->
         <div class="d-flex justify-content-between align-items-start my-2" style="font-size: 14px;">
             <div>
                 <div><strong>Folio:</strong> <span class="fw-bold">{{ venta.folio }}</span></div>
@@ -86,7 +86,7 @@
                 <div class="mt-1">
                     <strong>Método de Pago:</strong> 
                     <span class="fw-bold">{{ venta.metodo_pago or 'Efectivo' }}</span>
-                    {% if 'Crédito' in venta.metodo_pago %}
+                    {% if 'Crédito' in (venta.metodo_pago or '') %}
                         {% if venta.pagado %}
                             <span class="badge bg-success ms-1">PAGADO</span>
                         {% else %}
@@ -150,7 +150,7 @@
             </tbody>
         </table>
 
-        <!-- ✅ Desglose de IVA (16%) - Asumiendo que los precios ya incluyen IVA -->
+        <!-- Desglose de IVA (16%) - Asumiendo que los precios ya incluyen IVA -->
         {% set total_final = venta.total|float %}
         {% set subtotal_sin_iva = total_final / 1.16 %}
         {% set iva = total_final - subtotal_sin_iva %}
@@ -202,29 +202,32 @@
 
 <!-- Estilos específicos para impresión limpia (sin URL ni fecha del navegador) -->
 <style>
-@page {
-    margin: 10mm;
-    size: auto;
-    @top-left { content: none; }
-    @top-right { content: none; }
-    @top-center { content: none; }
-    @bottom-left { content: none; }
-    @bottom-right { content: none; }
-    @bottom-center { content: none; }
-}
-
 @media print {
+    @page {
+        size: letter portrait;
+        margin: 0;
+    }
+
+    html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+    }
+
     body * {
         visibility: hidden;
     }
+
     #areaImpresion, #areaImpresion * {
         visibility: visible;
     }
+
     #areaImpresion {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 10mm 12mm !important;
         border: none !important;
         box-shadow: none !important;
     }
