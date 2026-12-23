@@ -6,8 +6,10 @@
         <h2>Recibo de Venta</h2>
         <div>
             <button onclick="window.print()" class="btn btn-primary me-2">🖨️ Imprimir Recibo</button>
-
+            
+            <!-- Lógica de estatus de la venta -->
             {% if venta.estatus == 'EN_TRANSITO_DEVOLUCION' %}
+                
                 <div class="alert alert-warning d-inline-flex align-items-center py-2 px-3 mb-0 me-2 border-warning">
                     <i class="fas fa-truck fa-2x me-2"></i>
                     <div>
@@ -19,7 +21,10 @@
                         <button type="submit" class="btn btn-danger btn-sm text-nowrap">✅ Recibir en Almacén</button>
                     </form>
                 </div>
+
             {% elif not venta.devuelta %}
+                
+                <!-- Formulario para iniciar devolución -->
                 <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="d-inline-flex align-items-center gap-2 bg-light p-2 rounded border border-danger" onsubmit="return confirm('¿Estás seguro de marcar esta venta en tránsito de devolución?');">
                     <input type="hidden" name="accion" value="transito">
                     <select name="motivo_devolucion" class="form-select form-select-sm border-danger" style="width: 220px;" required>
@@ -32,11 +37,14 @@
                     </select>
                     <button type="submit" class="btn btn-warning btn-sm text-nowrap">🚚 Marcar En Tránsito</button>
                 </form>
+
             {% else %}
+                
                 <div class="alert alert-danger d-inline-block py-1 px-3 mb-0">
                     <strong><i class="fas fa-check-double"></i> VENTA DEVUELTA</strong> <br>
                     <small>Motivo: {{ venta.motivo_devolucion or 'No especificado' }}</small>
                 </div>
+                
             {% endif %}
 
             <a href="{{ url_for('ventas.nueva') }}" class="btn btn-outline-primary ms-2 me-2">+ Nueva Venta</a>
@@ -44,8 +52,9 @@
         </div>
     </div>
 
-    <!-- Contenedor Estilo Recibo Tamaño Carta -->
-    <div class="recibo-carta mx-auto" id="areaImpresion">
+    <!-- Contenedor Estilo Recibo Físico -->
+    <div class="card p-4 shadow-sm bg-white border-dark mx-auto" id="areaImpresion" style="max-width: 800px; font-family: Arial, sans-serif; color: #000;">
+        
         <!-- Encabezado Empresa -->
         <div class="text-center mb-2">
             <h3 class="fw-bold m-0" style="letter-spacing: 2px;">Confortara</h3>
@@ -56,12 +65,12 @@
             </small>
         </div>
 
-        <!-- Folio, Canal de Venta, Estado Fiscal y Método de Pago -->
-        <div class="d-flex justify-content-between align-items-start my-2" style="font-size: 13px;">
+        <!-- ✅ Folio, Canal de Venta, Estado Fiscal y Método de Pago -->
+        <div class="d-flex justify-content-between align-items-start my-2" style="font-size: 14px;">
             <div>
                 <div><strong>Folio:</strong> <span class="fw-bold">{{ venta.folio }}</span></div>
                 <div class="mt-1">
-                    <strong>Canal de Venta:</strong>
+                    <strong>Canal de Venta:</strong> 
                     <span class="fw-bold">{{ venta.canal or 'Mostrador' }}</span>
                 </div>
             </div>
@@ -69,15 +78,15 @@
                 <div>
                     <strong>Estado Fiscal:</strong>
                     {% if venta.facturada %}
-                        <span class="badge" style="background-color: #28a745; font-size: 11px;">FACTURADA</span>
+                        <span class="badge" style="background-color: #28a745; font-size: 12px;">FACTURADA</span>
                     {% else %}
-                        <span class="badge" style="background-color: #6c757d; font-size: 11px;">NO FACTURADA</span>
+                        <span class="badge" style="background-color: #6c757d; font-size: 12px;">NO FACTURADA</span>
                     {% endif %}
                 </div>
                 <div class="mt-1">
-                    <strong>Método de Pago:</strong>
+                    <strong>Método de Pago:</strong> 
                     <span class="fw-bold">{{ venta.metodo_pago or 'Efectivo' }}</span>
-                    {% if 'Crédito' in (venta.metodo_pago or '') %}
+                    {% if 'Crédito' in venta.metodo_pago %}
                         {% if venta.pagado %}
                             <span class="badge bg-success ms-1">PAGADO</span>
                         {% else %}
@@ -91,33 +100,39 @@
         <h4 class="text-center fw-bold my-2" style="letter-spacing: 4px; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 0;">R E C I B O</h4>
 
         <!-- Fecha -->
-        <div class="text-end mb-3" style="font-size: 12px;">
+        <div class="text-end mb-3" style="font-size: 13px;">
             Mérida, Yuc., a {{ venta.fecha.strftime('%d de %B de %Y') if venta.fecha else "22 de Septiembre de 2026" }}
         </div>
 
-        <!-- Datos Principales (flex para que no se desborden) -->
-        <div class="linea-dato">
-            <strong>Recibí de:</strong>
-            <span class="valor-linea fw-bold">{{ venta.cliente.nombre if venta.cliente else "PÚBLICO GENERAL" }}</span>
+        <!-- Datos Principales -->
+        <div class="mb-2" style="font-size: 14px;">
+            <strong>Recibí de:</strong> 
+            <span class="border-bottom border-dark d-inline-block px-2 fw-bold" style="min-width: 70%;">
+                {{ venta.cliente.nombre if venta.cliente else "PÚBLICO GENERAL" }}
+            </span>
         </div>
 
-        <div class="linea-dato">
-            <strong>La cantidad de:</strong>
-            <span class="valor-linea fw-bold">$ {{ "%.2f"|format(venta.total) }} M.N.</span>
+        <div class="mb-2" style="font-size: 14px;">
+            <strong>La cantidad de:</strong> 
+            <span class="border-bottom border-dark d-inline-block px-2 fw-bold" style="min-width: 80%;">
+                $ {{ "%.2f"|format(venta.total) }} M.N.
+            </span>
         </div>
 
-        <div class="linea-dato mb-3">
-            <strong>Por concepto de:</strong>
-            <span class="valor-linea">Pago por el Total de los artículos y/o servicios listados a continuación:</span>
+        <div class="mb-3" style="font-size: 14px;">
+            <strong>Por concepto de:</strong> 
+            <span class="border-bottom border-dark d-inline-block px-2" style="min-width: 75%;">
+                Pago por el Total de los artículos y/o servicios listados a continuación:
+            </span>
         </div>
 
         <!-- Tabla de Productos -->
-        <table class="table table-bordered border-dark mt-2 mb-2" style="font-size: 12px;">
+        <table class="table table-bordered border-dark mt-2" style="font-size: 13px;">
             <thead class="table-dark text-center">
                 <tr>
-                    <th style="width: 18%;">Modelo</th>
+                    <th style="width: 20%;">Modelo</th>
                     <th style="width: 10%;">Cant.</th>
-                    <th style="width: 42%;">Descripción</th>
+                    <th style="width: 40%;">Descripción</th>
                     <th style="width: 15%;">P. Unitario</th>
                     <th style="width: 15%;">Total</th>
                 </tr>
@@ -125,7 +140,7 @@
             <tbody>
                 {% for d in detalles %}
                 <tr>
-                    <td class="text-center fw-bold">{{ d.producto.codigo or d.producto.sku }}</td>
+                    <td class="text-center fw-bold">{{ d.producto.codigo }}</td>
                     <td class="text-center">{{ d.cantidad }}</td>
                     <td>{{ d.producto.nombre }}</td>
                     <td class="text-end">${{ "%.2f"|format(d.precio_unitario) }}</td>
@@ -135,12 +150,12 @@
             </tbody>
         </table>
 
-        <!-- Desglose de IVA (16%) -->
+        <!-- ✅ Desglose de IVA (16%) - Asumiendo que los precios ya incluyen IVA -->
         {% set total_final = venta.total|float %}
         {% set subtotal_sin_iva = total_final / 1.16 %}
         {% set iva = total_final - subtotal_sin_iva %}
         <div class="d-flex justify-content-end mt-2">
-            <table style="font-size: 12px; min-width: 260px;">
+            <table style="font-size: 13px; min-width: 280px;">
                 <tr>
                     <td class="text-end pe-3">Subtotal (sin IVA):</td>
                     <td class="text-end fw-bold">${{ "%.2f"|format(subtotal_sin_iva) }}</td>
@@ -157,7 +172,7 @@
         </div>
 
         <!-- Notas Legales / Comerciales -->
-        <div class="mt-3 text-muted" style="font-size: 10px; line-height: 1.3;">
+        <div class="mt-3 text-muted" style="font-size: 10px; line-height: 1.2;">
             <strong>NOTAS:</strong><br>
             • Precios incluyen IVA.<br>
             • Precios incluyen suministro de los productos en la ciudad de Mérida, Yuc.<br>
@@ -169,603 +184,52 @@
         <!-- Firmas -->
         <div class="row mt-5 text-center" style="font-size: 12px;">
             <div class="col-6">
-                <div class="border-top border-dark pt-1 mx-auto" style="width: 85%;">
+                <div class="border-top border-dark pt-1 mx-auto" style="width: 80%;">
                     Miguel Angel Dominguez Arellano<br>
                     <strong>Confortara</strong>
                 </div>
             </div>
             <div class="col-6">
-                <div class="border-top border-dark pt-1 mx-auto" style="width: 85%;">
+                <div class="border-top border-dark pt-1 mx-auto" style="width: 80%;">
                     {{ venta.cliente.nombre if venta.cliente else "CLIENTE" }}<br>
                     <strong>Cliente</strong>
                 </div>
             </div>
         </div>
+
     </div>
 </div>
 
+<!-- Estilos específicos para impresión limpia (sin URL ni fecha del navegador) -->
 <style>
-.recibo-carta {
-    width: 100%;
-    max-width: 8.5in;
-    background: #fff;
-    color: #000;
-    border: 1px solid #000;
-    padding: 0.5in 0.6in;
-    font-family: Arial, sans-serif;
-    box-sizing: border-box;
-}
-
-.linea-dato {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 8px;
-    font-size: 13px;
-}
-
-.linea-dato .valor-linea {
-    flex: 1;
-    border-bottom: 1px solid #000;
-    padding: 0 6px 2px 6px;
-}
-
 @page {
-    size: letter portrait;
-    margin: 0.4in;
+    margin: 10mm;
+    size: auto;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @top-center { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+    @bottom-center { content: none; }
 }
 
 @media print {
-    html, body {
-        width: 8.5in;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #fff !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
-
-    .container {
-        max-width: 100% !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
     body * {
         visibility: hidden;
     }
-
-    #areaImpresion,
-    #areaImpresion * {
+    #areaImpresion, #areaImpresion * {
         visibility: visible;
     }
-
     #areaImpresion {
-        position: fixed;
-        top: 0;
+        position: absolute;
         left: 0;
-        width: 8.5in;
-        max-width: 8.5in;
-        margin: 0 !important;
-        padding: 0.35in 0.45in !important;
+        top: 0;
+        width: 100%;
         border: none !important;
         box-shadow: none !important;
     }
 }
 </style>
 {% endblock %}
-{% extends "base.html" %}
-{% block content %}
-<div class="container my-4">
-    <!-- Botones de acción superior (Ocultos al imprimir) -->
-    <div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
-        <h2>Recibo de Venta</h2>
-        <div>
-            <button onclick="window.print()" class="btn btn-primary me-2">🖨️ Imprimir Recibo</button>
+```[cite: 2]
 
-            {% if venta.estatus == 'EN_TRANSITO_DEVOLUCION' %}
-                <div class="alert alert-warning d-inline-flex align-items-center py-2 px-3 mb-0 me-2 border-warning">
-                    <i class="fas fa-truck fa-2x me-2"></i>
-                    <div>
-                        <strong>EN TRÁNSITO</strong><br>
-                        <small>Motivo: {{ venta.motivo_devolucion }}</small>
-                    </div>
-                    <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="ms-3" onsubmit="return confirm('¿Confirmas que el producto ya llegó a tus manos? Se devolverá al inventario.');">
-                        <input type="hidden" name="accion" value="recibido">
-                        <button type="submit" class="btn btn-danger btn-sm text-nowrap">✅ Recibir en Almacén</button>
-                    </form>
-                </div>
-            {% elif not venta.devuelta %}
-                <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="d-inline-flex align-items-center gap-2 bg-light p-2 rounded border border-danger" onsubmit="return confirm('¿Estás seguro de marcar esta venta en tránsito de devolución?');">
-                    <input type="hidden" name="accion" value="transito">
-                    <select name="motivo_devolucion" class="form-select form-select-sm border-danger" style="width: 220px;" required>
-                        <option value="">-- Motivo --</option>
-                        <option value="No encontrado en domicilio">No encontrado en domicilio (Sin cobro)</option>
-                        <option value="Cliente rechazó paquete">Cliente rechazó paquete (Con cobro)</option>
-                        <option value="Producto dañado (Paquetería)">Producto dañado (Paquetería)</option>
-                        <option value="Producto defectuoso (Fábrica)">Producto defectuoso (Fábrica)</option>
-                        <option value="Error de compra">Error de compra</option>
-                    </select>
-                    <button type="submit" class="btn btn-warning btn-sm text-nowrap">🚚 Marcar En Tránsito</button>
-                </form>
-            {% else %}
-                <div class="alert alert-danger d-inline-block py-1 px-3 mb-0">
-                    <strong><i class="fas fa-check-double"></i> VENTA DEVUELTA</strong> <br>
-                    <small>Motivo: {{ venta.motivo_devolucion or 'No especificado' }}</small>
-                </div>
-            {% endif %}
-
-            <a href="{{ url_for('ventas.nueva') }}" class="btn btn-outline-primary ms-2 me-2">+ Nueva Venta</a>
-            <a href="{{ url_for('ventas.index') }}" class="btn btn-secondary">Regresar</a>
-        </div>
-    </div>
-
-    <!-- Contenedor Estilo Recibo Tamaño Carta -->
-    <div class="recibo-carta mx-auto" id="areaImpresion">
-        <!-- Encabezado Empresa -->
-        <div class="text-center mb-2">
-            <h3 class="fw-bold m-0" style="letter-spacing: 2px;">Confortara</h3>
-            <small style="font-size: 11px;">
-                Calle 1 No. 220-A BIS x Anillo Periférico, Zona Industrial, C.P. 97204, Mérida, Yuc.<br>
-                Tel. 999 . 919 . 6520 | Móvil. 999 . 949 . 1602<br>
-                E-mail. confortaramx@gmail.com
-            </small>
-        </div>
-
-        <!-- Folio, Canal de Venta, Estado Fiscal y Método de Pago -->
-        <div class="d-flex justify-content-between align-items-start my-2" style="font-size: 13px;">
-            <div>
-                <div><strong>Folio:</strong> <span class="fw-bold">{{ venta.folio }}</span></div>
-                <div class="mt-1">
-                    <strong>Canal de Venta:</strong>
-                    <span class="fw-bold">{{ venta.canal or 'Mostrador' }}</span>
-                </div>
-            </div>
-            <div class="text-end">
-                <div>
-                    <strong>Estado Fiscal:</strong>
-                    {% if venta.facturada %}
-                        <span class="badge" style="background-color: #28a745; font-size: 11px;">FACTURADA</span>
-                    {% else %}
-                        <span class="badge" style="background-color: #6c757d; font-size: 11px;">NO FACTURADA</span>
-                    {% endif %}
-                </div>
-                <div class="mt-1">
-                    <strong>Método de Pago:</strong>
-                    <span class="fw-bold">{{ venta.metodo_pago or 'Efectivo' }}</span>
-                    {% if 'Crédito' in (venta.metodo_pago or '') %}
-                        {% if venta.pagado %}
-                            <span class="badge bg-success ms-1">PAGADO</span>
-                        {% else %}
-                            <span class="badge bg-danger ms-1">PENDIENTE</span>
-                        {% endif %}
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        <h4 class="text-center fw-bold my-2" style="letter-spacing: 4px; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 0;">R E C I B O</h4>
-
-        <!-- Fecha -->
-        <div class="text-end mb-3" style="font-size: 12px;">
-            Mérida, Yuc., a {{ venta.fecha.strftime('%d de %B de %Y') if venta.fecha else "22 de Septiembre de 2026" }}
-        </div>
-
-        <!-- Datos Principales (flex para que no se desborden) -->
-        <div class="linea-dato">
-            <strong>Recibí de:</strong>
-            <span class="valor-linea fw-bold">{{ venta.cliente.nombre if venta.cliente else "PÚBLICO GENERAL" }}</span>
-        </div>
-
-        <div class="linea-dato">
-            <strong>La cantidad de:</strong>
-            <span class="valor-linea fw-bold">$ {{ "%.2f"|format(venta.total) }} M.N.</span>
-        </div>
-
-        <div class="linea-dato mb-3">
-            <strong>Por concepto de:</strong>
-            <span class="valor-linea">Pago por el Total de los artículos y/o servicios listados a continuación:</span>
-        </div>
-
-        <!-- Tabla de Productos -->
-        <table class="table table-bordered border-dark mt-2 mb-2" style="font-size: 12px;">
-            <thead class="table-dark text-center">
-                <tr>
-                    <th style="width: 18%;">Modelo</th>
-                    <th style="width: 10%;">Cant.</th>
-                    <th style="width: 42%;">Descripción</th>
-                    <th style="width: 15%;">P. Unitario</th>
-                    <th style="width: 15%;">Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for d in detalles %}
-                <tr>
-                    <td class="text-center fw-bold">{{ d.producto.codigo or d.producto.sku }}</td>
-                    <td class="text-center">{{ d.cantidad }}</td>
-                    <td>{{ d.producto.nombre }}</td>
-                    <td class="text-end">${{ "%.2f"|format(d.precio_unitario) }}</td>
-                    <td class="text-end">${{ "%.2f"|format(d.cantidad * d.precio_unitario) }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-        <!-- Desglose de IVA (16%) -->
-        {% set total_final = venta.total|float %}
-        {% set subtotal_sin_iva = total_final / 1.16 %}
-        {% set iva = total_final - subtotal_sin_iva %}
-        <div class="d-flex justify-content-end mt-2">
-            <table style="font-size: 12px; min-width: 260px;">
-                <tr>
-                    <td class="text-end pe-3">Subtotal (sin IVA):</td>
-                    <td class="text-end fw-bold">${{ "%.2f"|format(subtotal_sin_iva) }}</td>
-                </tr>
-                <tr>
-                    <td class="text-end pe-3">IVA (16%):</td>
-                    <td class="text-end fw-bold">${{ "%.2f"|format(iva) }}</td>
-                </tr>
-                <tr style="border-top: 2px solid #000;">
-                    <td class="text-end pe-3 fw-bold">GRAN TOTAL:</td>
-                    <td class="text-end fw-bold">${{ "%.2f"|format(total_final) }}</td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- Notas Legales / Comerciales -->
-        <div class="mt-3 text-muted" style="font-size: 10px; line-height: 1.3;">
-            <strong>NOTAS:</strong><br>
-            • Precios incluyen IVA.<br>
-            • Precios incluyen suministro de los productos en la ciudad de Mérida, Yuc.<br>
-            • Una vez aceptada y firmada el presupuesto no se aceptan devoluciones ni cambios.<br>
-            • No se entregará producto que no esté saldado en su totalidad.<br>
-            • Forma de Pago: 100% Anticipada.
-        </div>
-
-        <!-- Firmas -->
-        <div class="row mt-5 text-center" style="font-size: 12px;">
-            <div class="col-6">
-                <div class="border-top border-dark pt-1 mx-auto" style="width: 85%;">
-                    Miguel Angel Dominguez Arellano<br>
-                    <strong>Confortara</strong>
-                </div>
-            </div>
-            <div class="col-6">
-                <div class="border-top border-dark pt-1 mx-auto" style="width: 85%;">
-                    {{ venta.cliente.nombre if venta.cliente else "CLIENTE" }}<br>
-                    <strong>Cliente</strong>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<style>
-.recibo-carta {
-    width: 100%;
-    max-width: 8.5in;
-    background: #fff;
-    color: #000;
-    border: 1px solid #000;
-    padding: 0.5in 0.6in;
-    font-family: Arial, sans-serif;
-    box-sizing: border-box;
-}
-
-.linea-dato {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 8px;
-    font-size: 13px;
-}
-
-.linea-dato .valor-linea {
-    flex: 1;
-    border-bottom: 1px solid #000;
-    padding: 0 6px 2px 6px;
-}
-
-@page {
-    size: letter portrait;
-    margin: 0.4in;
-}
-
-@media print {
-    html, body {
-        width: 8.5in;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #fff !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
-
-    .container {
-        max-width: 100% !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    body * {
-        visibility: hidden;
-    }
-
-    #areaImpresion,
-    #areaImpresion * {
-        visibility: visible;
-    }
-
-    #areaImpresion {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 8.5in;
-        max-width: 8.5in;
-        margin: 0 !important;
-        padding: 0.35in 0.45in !important;
-        border: none !important;
-        box-shadow: none !important;
-    }
-}
-</style>
-{% endblock %}
-{% extends "base.html" %}
-{% block content %}
-<div class="container my-4">
-    <!-- Botones de acción superior (Ocultos al imprimir) -->
-    <div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
-        <h2>Recibo de Venta</h2>
-        <div>
-            <button onclick="window.print()" class="btn btn-primary me-2">🖨️ Imprimir Recibo</button>
-
-            {% if venta.estatus == 'EN_TRANSITO_DEVOLUCION' %}
-                <div class="alert alert-warning d-inline-flex align-items-center py-2 px-3 mb-0 me-2 border-warning">
-                    <i class="fas fa-truck fa-2x me-2"></i>
-                    <div>
-                        <strong>EN TRÁNSITO</strong><br>
-                        <small>Motivo: {{ venta.motivo_devolucion }}</small>
-                    </div>
-                    <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="ms-3" onsubmit="return confirm('¿Confirmas que el producto ya llegó a tus manos? Se devolverá al inventario.');">
-                        <input type="hidden" name="accion" value="recibido">
-                        <button type="submit" class="btn btn-danger btn-sm text-nowrap">✅ Recibir en Almacén</button>
-                    </form>
-                </div>
-            {% elif not venta.devuelta %}
-                <form action="{{ url_for('ventas.registrar_devolucion', id_venta=venta.id) }}" method="POST" class="d-inline-flex align-items-center gap-2 bg-light p-2 rounded border border-danger" onsubmit="return confirm('¿Estás seguro de marcar esta venta en tránsito de devolución?');">
-                    <input type="hidden" name="accion" value="transito">
-                    <select name="motivo_devolucion" class="form-select form-select-sm border-danger" style="width: 220px;" required>
-                        <option value="">-- Motivo --</option>
-                        <option value="No encontrado en domicilio">No encontrado en domicilio (Sin cobro)</option>
-                        <option value="Cliente rechazó paquete">Cliente rechazó paquete (Con cobro)</option>
-                        <option value="Producto dañado (Paquetería)">Producto dañado (Paquetería)</option>
-                        <option value="Producto defectuoso (Fábrica)">Producto defectuoso (Fábrica)</option>
-                        <option value="Error de compra">Error de compra</option>
-                    </select>
-                    <button type="submit" class="btn btn-warning btn-sm text-nowrap">🚚 Marcar En Tránsito</button>
-                </form>
-            {% else %}
-                <div class="alert alert-danger d-inline-block py-1 px-3 mb-0">
-                    <strong><i class="fas fa-check-double"></i> VENTA DEVUELTA</strong> <br>
-                    <small>Motivo: {{ venta.motivo_devolucion or 'No especificado' }}</small>
-                </div>
-            {% endif %}
-
-            <a href="{{ url_for('ventas.nueva') }}" class="btn btn-outline-primary ms-2 me-2">+ Nueva Venta</a>
-            <a href="{{ url_for('ventas.index') }}" class="btn btn-secondary">Regresar</a>
-        </div>
-    </div>
-
-    <!-- Contenedor Estilo Recibo Tamaño Carta -->
-    <div class="recibo-carta mx-auto" id="areaImpresion">
-        <!-- Encabezado Empresa -->
-        <div class="text-center mb-2">
-            <h3 class="fw-bold m-0" style="letter-spacing: 2px;">Confortara</h3>
-            <small style="font-size: 11px;">
-                Calle 1 No. 220-A BIS x Anillo Periférico, Zona Industrial, C.P. 97204, Mérida, Yuc.<br>
-                Tel. 999 . 919 . 6520 | Móvil. 999 . 949 . 1602<br>
-                E-mail. confortaramx@gmail.com
-            </small>
-        </div>
-
-        <!-- Folio, Canal de Venta, Estado Fiscal y Método de Pago -->
-        <div class="d-flex justify-content-between align-items-start my-2" style="font-size: 13px;">
-            <div>
-                <div><strong>Folio:</strong> <span class="fw-bold">{{ venta.folio }}</span></div>
-                <div class="mt-1">
-                    <strong>Canal de Venta:</strong>
-                    <span class="fw-bold">{{ venta.canal or 'Mostrador' }}</span>
-                </div>
-            </div>
-            <div class="text-end">
-                <div>
-                    <strong>Estado Fiscal:</strong>
-                    {% if venta.facturada %}
-                        <span class="badge" style="background-color: #28a745; font-size: 11px;">FACTURADA</span>
-                    {% else %}
-                        <span class="badge" style="background-color: #6c757d; font-size: 11px;">NO FACTURADA</span>
-                    {% endif %}
-                </div>
-                <div class="mt-1">
-                    <strong>Método de Pago:</strong>
-                    <span class="fw-bold">{{ venta.metodo_pago or 'Efectivo' }}</span>
-                    {% if 'Crédito' in (venta.metodo_pago or '') %}
-                        {% if venta.pagado %}
-                            <span class="badge bg-success ms-1">PAGADO</span>
-                        {% else %}
-                            <span class="badge bg-danger ms-1">PENDIENTE</span>
-                        {% endif %}
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        <h4 class="text-center fw-bold my-2" style="letter-spacing: 4px; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 0;">R E C I B O</h4>
-
-        <!-- Fecha -->
-        <div class="text-end mb-3" style="font-size: 12px;">
-            Mérida, Yuc., a {{ venta.fecha.strftime('%d de %B de %Y') if venta.fecha else "22 de Septiembre de 2026" }}
-        </div>
-
-        <!-- Datos Principales (flex para que no se desborden) -->
-        <div class="linea-dato">
-            <strong>Recibí de:</strong>
-            <span class="valor-linea fw-bold">{{ venta.cliente.nombre if venta.cliente else "PÚBLICO GENERAL" }}</span>
-        </div>
-
-        <div class="linea-dato">
-            <strong>La cantidad de:</strong>
-            <span class="valor-linea fw-bold">$ {{ "%.2f"|format(venta.total) }} M.N.</span>
-        </div>
-
-        <div class="linea-dato mb-3">
-            <strong>Por concepto de:</strong>
-            <span class="valor-linea">Pago por el Total de los artículos y/o servicios listados a continuación:</span>
-        </div>
-
-        <!-- Tabla de Productos -->
-        <table class="table table-bordered border-dark mt-2 mb-2" style="font-size: 12px;">
-            <thead class="table-dark text-center">
-                <tr>
-                    <th style="width: 18%;">Modelo</th>
-                    <th style="width: 10%;">Cant.</th>
-                    <th style="width: 42%;">Descripción</th>
-                    <th style="width: 15%;">P. Unitario</th>
-                    <th style="width: 15%;">Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for d in detalles %}
-                <tr>
-                    <td class="text-center fw-bold">{{ d.producto.codigo or d.producto.sku }}</td>
-                    <td class="text-center">{{ d.cantidad }}</td>
-                    <td>{{ d.producto.nombre }}</td>
-                    <td class="text-end">${{ "%.2f"|format(d.precio_unitario) }}</td>
-                    <td class="text-end">${{ "%.2f"|format(d.cantidad * d.precio_unitario) }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-        <!-- Desglose de IVA (16%) -->
-        {% set total_final = venta.total|float %}
-        {% set subtotal_sin_iva = total_final / 1.16 %}
-        {% set iva = total_final - subtotal_sin_iva %}
-        <div class="d-flex justify-content-end mt-2">
-            <table style="font-size: 12px; min-width: 260px;">
-                <tr>
-                    <td class="text-end pe-3">Subtotal (sin IVA):</td>
-                    <td class="text-end fw-bold">${{ "%.2f"|format(subtotal_sin_iva) }}</td>
-                </tr>
-                <tr>
-                    <td class="text-end pe-3">IVA (16%):</td>
-                    <td class="text-end fw-bold">${{ "%.2f"|format(iva) }}</td>
-                </tr>
-                <tr style="border-top: 2px solid #000;">
-                    <td class="text-end pe-3 fw-bold">GRAN TOTAL:</td>
-                    <td class="text-end fw-bold">${{ "%.2f"|format(total_final) }}</td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- Notas Legales / Comerciales -->
-        <div class="mt-3 text-muted" style="font-size: 10px; line-height: 1.3;">
-            <strong>NOTAS:</strong><br>
-            • Precios incluyen IVA.<br>
-            • Precios incluyen suministro de los productos en la ciudad de Mérida, Yuc.<br>
-            • Una vez aceptada y firmada el presupuesto no se aceptan devoluciones ni cambios.<br>
-            • No se entregará producto que no esté saldado en su totalidad.<br>
-            • Forma de Pago: 100% Anticipada.
-        </div>
-
-        <!-- Firmas -->
-        <div class="row mt-5 text-center" style="font-size: 12px;">
-            <div class="col-6">
-                <div class="border-top border-dark pt-1 mx-auto" style="width: 85%;">
-                    Miguel Angel Dominguez Arellano<br>
-                    <strong>Confortara</strong>
-                </div>
-            </div>
-            <div class="col-6">
-                <div class="border-top border-dark pt-1 mx-auto" style="width: 85%;">
-                    {{ venta.cliente.nombre if venta.cliente else "CLIENTE" }}<br>
-                    <strong>Cliente</strong>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<style>
-.recibo-carta {
-    width: 100%;
-    max-width: 8.5in;
-    background: #fff;
-    color: #000;
-    border: 1px solid #000;
-    padding: 0.5in 0.6in;
-    font-family: Arial, sans-serif;
-    box-sizing: border-box;
-}
-
-.linea-dato {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 8px;
-    font-size: 13px;
-}
-
-.linea-dato .valor-linea {
-    flex: 1;
-    border-bottom: 1px solid #000;
-    padding: 0 6px 2px 6px;
-}
-
-@page {
-    size: letter portrait;
-    margin: 0.4in;
-}
-
-@media print {
-    html, body {
-        width: 8.5in;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #fff !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
-
-    .container {
-        max-width: 100% !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    body * {
-        visibility: hidden;
-    }
-
-    #areaImpresion,
-    #areaImpresion * {
-        visibility: visible;
-    }
-
-    #areaImpresion {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 8.5in;
-        max-width: 8.5in;
-        margin: 0 !important;
-        padding: 0.35in 0.45in !important;
-        border: none !important;
-        box-shadow: none !important;
-    }
-}
-</style>
-{% endblock %}
