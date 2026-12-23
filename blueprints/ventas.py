@@ -464,15 +464,22 @@ def registrar_devolucion(id_venta):
     motivo = request.form.get('motivo_devolucion', 'Sin motivo especificado')
     accion = request.form.get('accion') # 'transito' o 'recibido'
 
+    # Lógica automática para saber si lleva penalización
+    # Si el texto contiene palabras como "rechazó", "dañado" o "con cobro", la marcamos como penalizada
+    motivos_con_cobro = ['rechazó', 'dañado', 'con cobro']
+    es_penalizada = any(palabra in motivo.lower() for palabra in motivos_con_cobro)
+
     try:
         if accion == 'transito':
-            # El paquete va de regreso. NO devolvemos stock todavía.
             venta.estatus = 'EN_TRANSITO_DEVOLUCION'
             venta.motivo_devolucion = motivo
-            flash('🚚 Venta marcada EN TRÁNSITO de devolución. El stock se actualizará cuando llegue.', 'info')
+            venta.devolucion_penalizada = es_penalizada # Guardamos si lleva cobro o no
+            
+            texto_penalizacion = "CON penalización" if es_penalizada else "SIN penalización"
+            flash(f'🚚 Venta en tránsito ({texto_penalizacion}). El stock se actualizará al llegar.', 'info')
         
         elif accion == 'recibido':
-            # El paquete llegó a la tienda. Aquí SÍ devolvemos el stock.
+            # El paquete llegó. Reintegramos stock.
             detalles = VentaDetalle.query.filter_by(id_venta=venta.id).all()
             for detalle in detalles:
                 inv = Inventario.query.filter_by(id_producto=detalle.id_producto, id_ubicacion=1).first()
@@ -481,7 +488,7 @@ def registrar_devolucion(id_venta):
             
             venta.devuelta = True
             venta.estatus = 'DEVUELTA'
-            if motivo: # Si no se había puesto el motivo antes, lo guardamos
+            if motivo != 'Sin motivo especificado':
                 venta.motivo_devolucion = motivo
             flash('✅ Devolución finalizada. El inventario ha sido reintegrado.', 'success')
         
@@ -492,7 +499,6 @@ def registrar_devolucion(id_venta):
         flash(f'Error al procesar la devolución: {str(e)}', 'danger')
 
     return redirect(url_for('ventas.recibo', id_venta=venta.id))
-
 
 # =====================================================================
 # REPORTE MENSUAL (vista HTML + Inventario + Ingresos)
