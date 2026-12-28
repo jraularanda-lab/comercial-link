@@ -4,7 +4,7 @@
 
 {% block content %}
 
-<!-- KPIs -->
+<!-- KPIs generales -->
 <div class="row g-3 mb-4">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="kpi">
@@ -40,8 +40,44 @@
   </div>
 </div>
 
-<!-- Accesos rápidos + Actividad -->
-<div class="cl-panel h-100">
+<!-- KPIs CxP -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi">
+      <div class="kpi-icon primary"><i class="bi bi-receipt"></i></div>
+      <div class="kpi-label">CxP total</div>
+      <div class="kpi-value">${{ '%.2f'|format(cxp_total|float) }}</div>
+      <div class="kpi-trend"><i class="bi bi-box-seam"></i> Acumulado a crédito</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi">
+      <div class="kpi-icon danger"><i class="bi bi-exclamation-circle"></i></div>
+      <div class="kpi-label">Saldo pendiente</div>
+      <div class="kpi-value text-danger">${{ '%.2f'|format(cxp_saldo|float) }}</div>
+      <div class="kpi-trend down"><i class="bi bi-hourglass-split"></i> Por pagar a proveedores</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi">
+      <div class="kpi-icon warning"><i class="bi bi-calendar-x"></i></div>
+      <div class="kpi-label">Vencidas</div>
+      <div class="kpi-value">${{ '%.2f'|format(cxp_vencidas|float) }}</div>
+      <div class="kpi-trend down"><i class="bi bi-alarm"></i> Requieren pago urgente</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi">
+      <div class="kpi-icon success"><i class="bi bi-calendar-week"></i></div>
+      <div class="kpi-label">Próximas 7 días</div>
+      <div class="kpi-value">${{ '%.2f'|format(cxp_proximas|float) }}</div>
+      <div class="kpi-trend"><i class="bi bi-clock"></i> Por vencer</div>
+    </div>
+  </div>
+</div>
+
+<!-- Accesos rápidos -->
+<div class="cl-panel mb-4">
   <div class="cl-panel-title"><i class="bi bi-lightning-charge text-warning"></i> Accesos rápidos</div>
   <div class="row g-3">
     <div class="col-6 col-md-3">
@@ -78,9 +114,60 @@
     </div>
   </div>
 
-  <!-- Fila secundaria: Reportes generales -->
+  <!-- Accesos CxP y Proveedores -->
+  <div class="row g-3 mt-2">
+    <div class="col-12 col-md-4">
+      <a href="{{ url_for('cxp.index') }}" class="text-decoration-none">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
+          <div class="kpi-icon danger"><i class="bi bi-wallet2"></i></div>
+          <div>
+            <div class="fw-semibold text-dark">Cuentas por Pagar</div>
+            <div class="text-muted small">Listado y pagos</div>
+          </div>
+          <i class="bi bi-arrow-right ms-auto text-muted"></i>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-md-4">
+      <a href="{{ url_for('proveedores.index') }}" class="text-decoration-none">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
+          <div class="kpi-icon success"><i class="bi bi-truck"></i></div>
+          <div>
+            <div class="fw-semibold text-dark">Proveedores</div>
+            <div class="text-muted small">Alta, edición y saldos</div>
+          </div>
+          <i class="bi bi-arrow-right ms-auto text-muted"></i>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-md-4">
+      <a href="{{ url_for('cxp.productos_costos') }}" class="text-decoration-none">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
+          <div class="kpi-icon primary"><i class="bi bi-tags"></i></div>
+          <div>
+            <div class="fw-semibold text-dark">Costos por producto</div>
+            <div class="text-muted small">Proveedor y costo unitario</div>
+          </div>
+          <i class="bi bi-arrow-right ms-auto text-muted"></i>
+        </div>
+      </a>
+    </div>
+  </div>
+
   <div class="row g-3 mt-1">
-    <div class="col-12">
+    <div class="col-12 col-md-6">
+      <a href="{{ url_for('reportes.antiguedad') }}" class="text-decoration-none">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
+          <div class="kpi-icon warning"><i class="bi bi-bar-chart-steps"></i></div>
+          <div>
+            <div class="fw-semibold text-dark">Antigüedad de saldos</div>
+            <div class="text-muted small">0-30 / 31-60 / 61-90 / +90 días</div>
+          </div>
+          <i class="bi bi-arrow-right ms-auto text-muted"></i>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-md-6">
       <a href="{{ url_for('reportes.index') }}" class="text-decoration-none">
         <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
           <div class="kpi-icon primary"><i class="bi bi-graph-up-arrow"></i></div>
@@ -92,6 +179,61 @@
         </div>
       </a>
     </div>
+  </div>
+</div>
+
+<!-- Panel CxP recientes -->
+<div class="cl-panel">
+  <div class="cl-panel-title d-flex align-items-center">
+    <i class="bi bi-list-check me-2"></i> CxP pendientes recientes
+    <a href="{{ url_for('cxp.index') }}" class="btn btn-sm btn-outline-primary ms-auto">
+      Ver todas <i class="bi bi-arrow-right"></i>
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Folio</th><th>Proveedor</th><th>Emisión</th><th>Vence</th>
+          <th class="text-end">Total</th><th class="text-end">Saldo</th>
+          <th>Estatus</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for c in cxp_recientes %}
+        <tr>
+          <td class="fw-semibold">{{ c.folio }}</td>
+          <td>{{ c.proveedor.nombre if c.proveedor else '—' }}</td>
+          <td>{{ c.fecha_emision }}</td>
+          <td>
+            {{ c.fecha_vencimiento or '—' }}
+            {% if c.fecha_vencimiento and today and c.fecha_vencimiento < today and c.estatus != 'PAGADA' %}
+              <span class="badge bg-danger ms-1">Vencida</span>
+            {% endif %}
+          </td>
+          <td class="text-end">${{ '%.2f'|format(c.total|float) }}</td>
+          <td class="text-end fw-semibold">${{ '%.2f'|format(c.saldo|float) }}</td>
+          <td>
+            <span class="badge bg-{{
+              'success' if c.estatus == 'PAGADA' else
+              'warning text-dark' if c.estatus == 'PARCIAL' else
+              'danger' if c.estatus == 'CANCELADA' else 'secondary' }}">
+              {{ c.estatus }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('cxp.detalle', id=c.id) }}" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-eye"></i> Ver
+            </a>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">
+          No hay cuentas por pagar pendientes.
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 

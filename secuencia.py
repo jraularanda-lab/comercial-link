@@ -39,3 +39,11 @@ def siguiente_folio_venta() -> tuple[int, str]:
     nuevo_id = siguiente_numero("ventas")
     folio = f"F-{nuevo_id:05d}"
     return nuevo_id, folio
+
+def siguiente_folio_cxp() -> str:
+    n = siguiente_numero("cxp")
+    return f"CXP-{n:05d}"
+
+def siguiente_folio_pago() -> str:
+    n = siguiente_numero("pago_proveedor")
+    return f"PAG-{n:05d}"

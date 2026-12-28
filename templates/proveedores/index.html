@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Proveedores · Comercial Link{% endblock %}
+{% block page_title %}Proveedores{% endblock %}
+
+{% block content %}
+<div class="cl-panel">
+  <div class="cl-panel-title d-flex align-items-center">
+    <i class="bi bi-truck me-2"></i> Proveedores
+    <a href="{{ url_for('proveedores.nuevo') }}" class="btn btn-sm btn-primary ms-auto">
+      <i class="bi bi-plus-circle"></i> Nuevo proveedor
+    </a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Contacto</th>
+          <th>Teléfono</th>
+          <th>Email</th>
+          <th class="text-end">Días crédito</th>
+          <th class="text-end">Saldo CxP</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for p in proveedores %}
+        <tr>
+          <td class="fw-semibold">{{ p.nombre }}</td>
+          <td>{{ p.contacto or '—' }}</td>
+          <td>{{ p.telefono or '—' }}</td>
+          <td>{{ p.email or '—' }}</td>
+          <td class="text-end">{{ p.dias_credito or 0 }}</td>
+          <td class="text-end fw-semibold">${{ '%.2f'|format(saldos.get(p.id, 0)|float) }}</td>
+          <td>
+            {% if p.activo %}
+              <span class="badge bg-success">Activo</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactivo</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('proveedores.detalle', id=p.id) }}" class="btn btn-sm btn-outline-primary" title="Ver">
+              <i class="bi bi-eye"></i>
+            </a>
+            <a href="{{ url_for('proveedores.editar', id=p.id) }}" class="btn btn-sm btn-outline-secondary" title="Editar">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <form method="post" action="{{ url_for('proveedores.toggle', id=p.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-outline-{{ 'warning' if p.activo else 'success' }}"
+                      title="{{ 'Desactivar' if p.activo else 'Activar' }}">
+                <i class="bi bi-{{ 'pause' if p.activo else 'play' }}"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">
+          No hay proveedores registrados. Crea el primero con el botón <b>Nuevo proveedor</b>.
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

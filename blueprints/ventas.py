@@ -8,10 +8,11 @@ import io
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+from sqlalchemy import text
 
 from extensions import db
 from models import Venta, VentaDetalle, Producto, Inventario, Cliente
-from sqlalchemy import text  # <-- IMPORTANTE: Asegúrate de tener esta línea
+from secuencia import siguiente_folio_venta, siguiente_numero
 
 ventas_bp = Blueprint('ventas', __name__, url_prefix='/ventas')
 
@@ -179,11 +180,11 @@ def nueva():
         canal = request.form.get('canal')
         id_cliente = request.form.get('id_cliente')
         fecha_str = request.form.get('fecha')
-        
+
         facturada = request.form.get('facturada') == '1'
         metodo_pago = request.form.get('metodo_pago', 'Efectivo')
-        
-        # ✅ Lógica correcta para el estado de pago (Crédito)
+
+        # Lógica correcta para el estado de pago (Crédito)
         pagado = True
         if 'Crédito' in metodo_pago:
             pagado = request.form.get('pagado') == '1'
@@ -218,54 +219,61 @@ def nueva():
                 'costo_unitario': costo_u
             })
 
-        ultimo_id = db.session.query(db.func.max(Venta.id)).scalar() or 0
-        folio_automatico = f"F-{ultimo_id + 1:05d}"
+        try:
+            # Secuencia correlativa sin saltos de TiDB Cloud (bloquea fila en `secuencias`)
+            nuevo_id_venta, folio_automatico = siguiente_folio_venta()
 
-        nueva_venta = Venta(
-            folio=folio_automatico,
-            canal=canal,
-            id_cliente=int(id_cliente) if id_cliente else None,
-            fecha=fecha_venta,
-            total=total_venta,
-            subtotal=total_venta,
-            descuento=0.0,
-            estatus='COMPLETADA',
-            facturada=facturada,
-            metodo_pago=metodo_pago,
-            pagado=pagado  
-        )
-        db.session.add(nueva_venta)
-        db.session.commit()
-
-        for det in detalles_temp:
-            detalle_venta = VentaDetalle(
-                id_venta=nueva_venta.id,
-                id_producto=det['id_producto'],
-                cantidad=det['cantidad'],
-                precio_unitario=det['precio_unitario'],
-                costo_unitario=det['costo_unitario'],
-                descuento=0.0
+            nueva_venta = Venta(
+                id=nuevo_id_venta,
+                folio=folio_automatico,
+                canal=canal,
+                id_cliente=int(id_cliente) if id_cliente else None,
+                fecha=fecha_venta,
+                total=total_venta,
+                subtotal=total_venta,
+                descuento=0.0,
+                estatus='COMPLETADA',
+                facturada=facturada,
+                metodo_pago=metodo_pago,
+                pagado=pagado
             )
-            db.session.add(detalle_venta)
+            db.session.add(nueva_venta)
 
-            inv = Inventario.query.filter_by(id_producto=det['id_producto'], id_ubicacion=1).first()
-            if inv:
-                inv.existencia -= det['cantidad']
-                if inv.existencia < 0:
-                    inv.existencia = 0
+            for det in detalles_temp:
+                nuevo_id_detalle = siguiente_numero('venta_detalles')
+                detalle_venta = VentaDetalle(
+                    id=nuevo_id_detalle,
+                    id_venta=nuevo_id_venta,
+                    id_producto=det['id_producto'],
+                    cantidad=det['cantidad'],
+                    precio_unitario=det['precio_unitario'],
+                    costo_unitario=det['costo_unitario'],
+                    descuento=0.0
+                )
+                db.session.add(detalle_venta)
 
-        db.session.commit()
-        flash('¡Venta registrada con éxito!', 'success')
-        return redirect(url_for('ventas.recibo', id_venta=nueva_venta.id))
+                inv = Inventario.query.filter_by(id_producto=det['id_producto'], id_ubicacion=1).first()
+                if inv:
+                    inv.existencia -= det['cantidad']
+                    if inv.existencia < 0:
+                        inv.existencia = 0
+
+            db.session.commit()
+            flash(f'¡Venta {folio_automatico} registrada con éxito!', 'success')
+            return redirect(url_for('ventas.recibo', id_venta=nueva_venta.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error al registrar la venta: {str(e)}', 'danger')
+            return redirect(url_for('ventas.nueva'))
 
     clientes = Cliente.query.all()
-    
+
     # --- Agrupamos por SKU para evitar duplicados y sumamos stock ---
     query_productos = text("""
-        SELECT 
-            MIN(p.id) as id, 
-            p.sku, 
-            MAX(p.nombre) as nombre, 
+        SELECT
+            MIN(p.id) as id,
+            p.sku,
+            MAX(p.nombre) as nombre,
             MAX(p.precio_venta) as precio_venta,
             SUM(COALESCE(i.existencia, 0)) as stock_total
         FROM productos p
@@ -275,7 +283,7 @@ def nueva():
         ORDER BY p.sku
     """)
     resultados = db.session.execute(query_productos).fetchall()
-    
+
     class ProdTemp:
         def __init__(self, id, sku, nombre, precio_venta):
             self.id = id
@@ -291,6 +299,7 @@ def nueva():
     fecha_hoy = datetime.now().strftime('%Y-%m-%d')
     return render_template('ventas/nueva.html', clientes=clientes, productos=productos_stock, fecha_hoy=fecha_hoy)
 
+
 # =====================================================================
 # VENTAS: Editar
 # =====================================================================
@@ -302,13 +311,11 @@ def editar(id):
         canal = request.form.get('canal')
         id_cliente = request.form.get('id_cliente')
         fecha_str = request.form.get('fecha')
-        
-        # ✅ CAPTURAMOS LOS DATOS DEL FORMULARIO PRIMERO
+
         venta.facturada = request.form.get('facturada') == '1'
         metodo_pago = request.form.get('metodo_pago', 'Efectivo')
         venta.metodo_pago = metodo_pago
-        
-        # Lógica de pagado
+
         pagado = True
         if 'Crédito' in metodo_pago:
             pagado = request.form.get('pagado') == '1'
@@ -352,8 +359,8 @@ def editar(id):
             producto_db = Producto.query.get(p_id)
             costo_u = producto_db.costo if hasattr(producto_db, 'costo') and producto_db.costo else 0.0
 
-            # ✅ CREAMOS EL DETALLE (SOLO CON SUS PROPIOS DATOS)
             nuevo_detalle = VentaDetalle(
+                id=siguiente_numero('venta_detalles'),
                 id_venta=venta.id,
                 id_producto=p_id,
                 cantidad=cant,
@@ -363,7 +370,6 @@ def editar(id):
             )
             db.session.add(nuevo_detalle)
 
-            # Descontamos stock nuevo
             inv = Inventario.query.filter_by(id_producto=p_id, id_ubicacion=1).first()
             if inv:
                 inv.existencia -= cant
@@ -379,12 +385,12 @@ def editar(id):
 
     # --- GET: Mostrar formulario ---
     clientes = Cliente.query.all()
-    
+
     query_productos = text("""
-        SELECT 
-            MIN(p.id) as id, 
-            p.sku, 
-            MAX(p.nombre) as nombre, 
+        SELECT
+            MIN(p.id) as id,
+            p.sku,
+            MAX(p.nombre) as nombre,
             MAX(p.precio_venta) as precio_venta,
             SUM(COALESCE(i.existencia, 0)) as stock_total
         FROM productos p
@@ -394,7 +400,7 @@ def editar(id):
         ORDER BY p.sku
     """)
     resultados = db.session.execute(query_productos).fetchall()
-    
+
     class ProdTemp:
         def __init__(self, id, sku, nombre, precio_venta):
             self.id = id
@@ -411,6 +417,7 @@ def editar(id):
 
     return render_template('ventas/editar.html', venta=venta, clientes=clientes, productos=productos_stock, detalles=detalles)
 
+
 # =====================================================================
 # CLIENTES: Alta rápida vía AJAX
 # =====================================================================
@@ -424,7 +431,12 @@ def cliente_rapido():
         return jsonify({'success': False, 'message': 'El nombre es obligatorio'})
 
     try:
-        nuevo_cliente = Cliente(nombre=nombre, telefono=telefono, email=email)
+        nuevo_cliente = Cliente(
+            id=siguiente_numero('cliente'),
+            nombre=nombre,
+            telefono=telefono,
+            email=email
+        )
         db.session.add(nuevo_cliente)
         db.session.commit()
         return jsonify({
@@ -451,7 +463,7 @@ def recibo(id_venta):
 
 
 # =====================================================================
-# ✅ RUTA: Registrar Devolución
+# RUTA: Registrar Devolución
 # =====================================================================
 @ventas_bp.route('/devolucion/<int:id_venta>', methods=['POST'])
 def registrar_devolucion(id_venta):
@@ -462,10 +474,8 @@ def registrar_devolucion(id_venta):
         return redirect(url_for('ventas.recibo', id_venta=venta.id))
 
     motivo = request.form.get('motivo_devolucion', 'Sin motivo especificado')
-    accion = request.form.get('accion') # 'transito' o 'recibido'
+    accion = request.form.get('accion')
 
-    # Lógica automática para saber si lleva penalización
-    # Si el texto contiene palabras como "rechazó", "dañado" o "con cobro", la marcamos como penalizada
     motivos_con_cobro = ['rechazó', 'dañado', 'con cobro']
     es_penalizada = any(palabra in motivo.lower() for palabra in motivos_con_cobro)
 
@@ -473,25 +483,24 @@ def registrar_devolucion(id_venta):
         if accion == 'transito':
             venta.estatus = 'EN_TRANSITO_DEVOLUCION'
             venta.motivo_devolucion = motivo
-            venta.devolucion_penalizada = es_penalizada # Guardamos si lleva cobro o no
-            
+            venta.devolucion_penalizada = es_penalizada
+
             texto_penalizacion = "CON penalización" if es_penalizada else "SIN penalización"
             flash(f'🚚 Venta en tránsito ({texto_penalizacion}). El stock se actualizará al llegar.', 'info')
-        
+
         elif accion == 'recibido':
-            # El paquete llegó. Reintegramos stock.
             detalles = VentaDetalle.query.filter_by(id_venta=venta.id).all()
             for detalle in detalles:
                 inv = Inventario.query.filter_by(id_producto=detalle.id_producto, id_ubicacion=1).first()
                 if inv:
                     inv.existencia += detalle.cantidad
-            
+
             venta.devuelta = True
             venta.estatus = 'DEVUELTA'
             if motivo != 'Sin motivo especificado':
                 venta.motivo_devolucion = motivo
             flash('✅ Devolución finalizada. El inventario ha sido reintegrado.', 'success')
-        
+
         db.session.commit()
 
     except Exception as e:
@@ -499,6 +508,7 @@ def registrar_devolucion(id_venta):
         flash(f'Error al procesar la devolución: {str(e)}', 'danger')
 
     return redirect(url_for('ventas.recibo', id_venta=venta.id))
+
 
 # =====================================================================
 # REPORTE MENSUAL (vista HTML + Inventario + Ingresos)
@@ -508,7 +518,6 @@ def reporte_mensual():
     filtro_mes = request.args.get('mes', '')
     _, totales = _construir_reporte(filtro_mes)
 
-    # --- NUEVO: Obtener el inventario actual ---
     query_inventario = text("""
         SELECT p.sku, p.nombre, SUM(i.existencia) as stock_total
         FROM productos p
@@ -519,7 +528,6 @@ def reporte_mensual():
     """)
     inventario_actual = db.session.execute(query_inventario).fetchall()
 
-    # --- NUEVO: Obtener los ingresos de inventario (historial) ---
     filtro_fecha_sql = ""
     params = {}
     if filtro_mes:
@@ -527,7 +535,7 @@ def reporte_mensual():
             anio, mes = filtro_mes.split('-')
             filtro_fecha_sql = "WHERE YEAR(h.fecha_movimiento) = :anio AND MONTH(h.fecha_movimiento) = :mes"
             params = {'anio': int(anio), 'mes': int(mes)}
-        except:
+        except Exception:
             pass
 
     query_historial = text(f"""
@@ -603,7 +611,7 @@ def reporte_mensual_csv():
     )
 
 
-# # =====================================================================
+# =====================================================================
 # EXPORTACIÓN: EXCEL (CON INVENTARIO E INGRESOS)
 # =====================================================================
 @ventas_bp.route('/reporte-mensual/exportar/excel')
@@ -611,7 +619,6 @@ def reporte_mensual_excel():
     filtro_mes = request.args.get('mes', '')
     _, totales = _construir_reporte(filtro_mes)
 
-    # --- NUEVO: Obtener inventario y movimientos para el Excel ---
     query_inventario = text("""
         SELECT p.sku, p.nombre, SUM(i.existencia) as stock_total
         FROM productos p LEFT JOIN inventarios i ON p.id = i.id_producto
@@ -626,7 +633,8 @@ def reporte_mensual_excel():
             anio, mes = filtro_mes.split('-')
             filtro_fecha_sql = "WHERE YEAR(h.fecha_movimiento) = :anio AND MONTH(h.fecha_movimiento) = :mes"
             params = {'anio': int(anio), 'mes': int(mes)}
-        except: pass
+        except Exception:
+            pass
 
     query_historial = text(f"""
         SELECT h.fecha_movimiento, p.sku, p.nombre, h.cantidad, h.stock_anterior, h.stock_nuevo
@@ -634,7 +642,6 @@ def reporte_mensual_excel():
         {filtro_fecha_sql} ORDER BY h.fecha_movimiento DESC
     """)
     ingresos_inventario = db.session.execute(query_historial, params).fetchall()
-    # -----------------------------------------------------------
 
     wb = Workbook()
 
@@ -653,7 +660,6 @@ def reporte_mensual_excel():
     right = Alignment(horizontal='right', vertical='center')
     money_format = '"$"#,##0.00'
 
-    # --- HOJA 1: RESUMEN ---
     ws_resumen = wb.active
     ws_resumen.title = "Resumen"
     ws_resumen.merge_cells('A1:D1')
@@ -680,7 +686,6 @@ def reporte_mensual_excel():
     ws_resumen.column_dimensions['A'].width = 22
     ws_resumen.column_dimensions['B'].width = 18
 
-    # --- HOJA 2: VENTAS (DETALLE) ---
     ws = wb.create_sheet("Ventas (Detalle)")
     headers = ['Periodo', 'Folio', 'Fecha', 'Cliente', 'Canal', 'Estatus', 'Facturada', 'SKU', 'Producto', 'Cantidad', 'P. Unit.', 'Costo Unit.', 'Subtotal', 'Ganancia', 'Total Ticket']
     for col, h in enumerate(headers, 1):
@@ -715,7 +720,6 @@ def reporte_mensual_excel():
                 max_len = max(max_len, len(str(val)))
         ws.column_dimensions[get_column_letter(col_idx)].width = min(max_len + 3, 40)
 
-    # --- HOJA 3: INVENTARIO ACTUAL ---
     ws_inv = wb.create_sheet("Inventario Actual")
     headers_inv = ['SKU', 'Producto', 'Stock Total']
     for col, h in enumerate(headers_inv, 1):
@@ -730,12 +734,12 @@ def reporte_mensual_excel():
         for col, val in enumerate(datos, 1):
             cell = ws_inv.cell(row=fila, column=col, value=val)
             cell.border = border
-            if col == 3: cell.alignment = center
+            if col == 3:
+                cell.alignment = center
         fila += 1
     for col_idx, header in enumerate(headers_inv, 1):
         ws_inv.column_dimensions[get_column_letter(col_idx)].width = max(len(header) + 5, 25)
 
-    # --- HOJA 4: INGRESOS A INVENTARIO ---
     ws_ing = wb.create_sheet("Ingresos a Inventario")
     headers_ing = ['Fecha y Hora', 'SKU', 'Producto', 'Cant. Ingresada', 'Stock Anterior', 'Stock Nuevo']
     for col, h in enumerate(headers_ing, 1):
@@ -750,8 +754,8 @@ def reporte_mensual_excel():
         for col, val in enumerate(datos, 1):
             cell = ws_ing.cell(row=fila, column=col, value=val)
             cell.border = border
-            if col in (4, 5, 6): cell.alignment = center
-            elif col == 1: cell.alignment = center
+            if col in (4, 5, 6, 1):
+                cell.alignment = center
         fila += 1
     for col_idx, header in enumerate(headers_ing, 1):
         ws_ing.column_dimensions[get_column_letter(col_idx)].width = max(len(header) + 5, 25)
@@ -768,13 +772,14 @@ def reporte_mensual_excel():
         download_name=nombre
     )
 
+
 # =====================================================================
-# NUEVO REPORTE: ESTILO EXCEL (VENTAS, INGRESOS Y STOCK) - CON FILTRO DE DEVOLUCIONES
+# REPORTE: ESTILO EXCEL (VENTAS, INGRESOS Y STOCK) - CON FILTRO DE DEVOLUCIONES
 # =====================================================================
 @ventas_bp.route('/reporte-inventario')
 def reporte_inventario():
     filtro_mes = request.args.get('mes', '')
-    
+
     filtro_fecha_ventas = ""
     params = {}
     if filtro_mes:
@@ -782,13 +787,13 @@ def reporte_inventario():
             anio, mes = filtro_mes.split('-')
             filtro_fecha_ventas = "AND YEAR(v.fecha) = :anio AND MONTH(v.fecha) = :mes"
             params = {'anio': int(anio), 'mes': int(mes)}
-        except: pass
+        except Exception:
+            pass
 
-    # CORRECCIÓN: Agregamos el filtro para que NO cuente ventas devueltas
     query_reporte = text(f"""
-        SELECT 
-            p.sku, 
-            p.nombre, 
+        SELECT
+            p.sku,
+            p.nombre,
             COALESCE(ventas.cantidad_vendida, 0) AS cantidad_vendida,
             COALESCE(ventas.total_ingreso, 0) AS total_ingreso,
             COALESCE(stock.stock_actual, 0) AS stock_actual
@@ -797,9 +802,9 @@ def reporte_inventario():
             SELECT vd.id_producto, SUM(vd.cantidad) as cantidad_vendida, SUM(vd.cantidad * vd.precio_unitario) as total_ingreso
             FROM venta_detalles vd
             JOIN ventas v ON vd.id_venta = v.id
-            WHERE 1=1 {filtro_fecha_ventas} 
-              AND (v.devuelta = 0 OR v.devuelta IS NULL) -- Excluimos devoluciones
-              AND (v.estatus != 'DEVUELTA' OR v.estatus IS NULL) -- Excluimos por estatus también
+            WHERE 1=1 {filtro_fecha_ventas}
+              AND (v.devuelta = 0 OR v.devuelta IS NULL)
+              AND (v.estatus != 'DEVUELTA' OR v.estatus IS NULL)
             GROUP BY vd.id_producto
         ) ventas ON p.id = ventas.id_producto
         LEFT JOIN (
@@ -818,7 +823,7 @@ def reporte_inventario():
 @ventas_bp.route('/reporte-inventario/exportar/excel')
 def reporte_inventario_excel():
     filtro_mes = request.args.get('mes', '')
-    
+
     filtro_fecha_ventas = ""
     params = {}
     if filtro_mes:
@@ -826,13 +831,13 @@ def reporte_inventario_excel():
             anio, mes = filtro_mes.split('-')
             filtro_fecha_ventas = "AND YEAR(v.fecha) = :anio AND MONTH(v.fecha) = :mes"
             params = {'anio': int(anio), 'mes': int(mes)}
-        except: pass
+        except Exception:
+            pass
 
-    # Misma corrección para el Excel
     query_reporte = text(f"""
-        SELECT 
-            p.sku, 
-            p.nombre, 
+        SELECT
+            p.sku,
+            p.nombre,
             COALESCE(ventas.cantidad_vendida, 0) AS cantidad_vendida,
             COALESCE(ventas.total_ingreso, 0) AS total_ingreso,
             COALESCE(stock.stock_actual, 0) AS stock_actual
@@ -891,11 +896,13 @@ def reporte_inventario_excel():
         for col, val in enumerate(datos, 1):
             cell = ws.cell(row=fila, column=col, value=val)
             cell.border = border
-            if col == 3: cell.alignment = center
-            elif col == 4: 
+            if col == 3:
+                cell.alignment = center
+            elif col == 4:
                 cell.number_format = money_format
                 cell.alignment = right
-            elif col == 5: cell.alignment = center
+            elif col == 5:
+                cell.alignment = center
         fila += 1
 
     ws.column_dimensions['A'].width = 15

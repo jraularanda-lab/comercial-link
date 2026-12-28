@@ -5,12 +5,13 @@ from extensions import db, login_manager
 import models
 
 
-# ⬇️ NUEVO: Escribe el certificado SSL de Aiven como archivo al arrancar
+# ⬇️ Escribe el certificado SSL como archivo al arrancar (si viene en env)
 pem_content = os.environ.get('CA_PEM_CONTENT')
 if pem_content:
     with open('ca.pem', 'w') as f:
         f.write(pem_content)
-  
+
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
@@ -27,7 +28,9 @@ def create_app():
     from blueprints.mercadolibre import mercadolibre_bp
     from blueprints.clientes import clientes_bp
     from blueprints.reportes import reportes_bp
-    
+    from blueprints.cxp import cxp_bp
+    from blueprints.proveedores import proveedores_bp  # 👈 NUEVO
+
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(productos_bp, url_prefix="/productos")
@@ -37,9 +40,11 @@ def create_app():
     app.register_blueprint(mercadolibre_bp, url_prefix="/mercadolibre")
     app.register_blueprint(clientes_bp, url_prefix="/clientes")
     app.register_blueprint(reportes_bp, url_prefix="/reportes")
-    
+    app.register_blueprint(cxp_bp, url_prefix="/cxp")
+    app.register_blueprint(proveedores_bp, url_prefix="/proveedores")  # 👈 NUEVO
+
     with app.app_context():
-        db.create_all()  # Ahora sí detectará y creará 'venta_detalle' y el resto de tablas
+        db.create_all()
         if not models.Usuario.query.filter_by(usuario="admin").first():
             u = models.Usuario(usuario="admin", nombre="Administrador", rol="ADMIN", activo=True)
             u.set_password("admin123")
@@ -47,6 +52,7 @@ def create_app():
             db.session.commit()
 
     return app
+
 
 app = create_app()
 

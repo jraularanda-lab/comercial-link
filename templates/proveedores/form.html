@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if proveedor else 'Nuevo' }} proveedor · Comercial Link{% endblock %}
+{% block page_title %}{{ 'Editar' if proveedor else 'Nuevo' }} proveedor{% endblock %}
+
+{% block content %}
+<div class="cl-panel" style="max-width: 720px;">
+  <div class="cl-panel-title">
+    <i class="bi bi-truck me-2"></i> Datos del proveedor
+  </div>
+  <form method="post">
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label">Nombre *</label>
+        <input type="text" name="nombre" class="form-control" required
+               value="{{ proveedor.nombre if proveedor else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Contacto</label>
+        <input type="text" name="contacto" class="form-control"
+               value="{{ proveedor.contacto if proveedor else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">RFC</label>
+        <input type="text" name="rfc" class="form-control"
+               value="{{ proveedor.rfc if proveedor else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Teléfono</label>
+        <input type="text" name="telefono" class="form-control"
+               value="{{ proveedor.telefono if proveedor else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-control"
+               value="{{ proveedor.email if proveedor else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Días de crédito</label>
+        <input type="number" min="0" name="dias_credito" class="form-control"
+               value="{{ proveedor.dias_credito if proveedor else 0 }}">
+      </div>
+      <div class="col-md-6 d-flex align-items-end">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="activo" id="activo"
+                 {% if not proveedor or proveedor.activo %}checked{% endif %}>
+          <label class="form-check-label" for="activo">Activo</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <button class="btn btn-primary"><i class="bi bi-check2"></i> Guardar</button>
+      <a href="{{ url_for('proveedores.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

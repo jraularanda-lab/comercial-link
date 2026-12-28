@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Cuentas por Pagar · Comercial Link{% endblock %}
+{% block page_title %}Cuentas por Pagar{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-6">
+    <div class="kpi">
+      <div class="kpi-icon primary"><i class="bi bi-receipt"></i></div>
+      <div class="kpi-label">Total comprado a crédito</div>
+      <div class="kpi-value">${{ '%.2f'|format(total_total|float) }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="kpi">
+      <div class="kpi-icon danger"><i class="bi bi-exclamation-circle"></i></div>
+      <div class="kpi-label">Saldo pendiente</div>
+      <div class="kpi-value text-danger">${{ '%.2f'|format(total_saldo|float) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="cl-panel">
+  <div class="cl-panel-title d-flex align-items-center">
+    <i class="bi bi-wallet2 me-2"></i> Cuentas por Pagar
+    <a href="{{ url_for('cxp.productos_costos') }}" class="btn btn-sm btn-outline-primary ms-auto">
+      <i class="bi bi-tags"></i> Costos por producto
+    </a>
+  </div>
+
+  <form class="row g-2 mb-3" method="get">
+    <div class="col-auto">
+      <select name="proveedor" class="form-select form-select-sm">
+        <option value="">Todos los proveedores</option>
+        {% for p in proveedores %}
+          <option value="{{ p.id }}" {% if prov_id == p.id %}selected{% endif %}>{{ p.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <select name="estatus" class="form-select form-select-sm">
+        <option value="">Todos</option>
+        {% for e in ['PENDIENTE','PARCIAL','PAGADA','CANCELADA'] %}
+          <option value="{{ e }}" {% if estatus == e %}selected{% endif %}>{{ e }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtrar</button>
+      <a href="{{ url_for('cxp.index') }}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Folio</th>
+          <th>Proveedor</th>
+          <th>Origen</th>
+          <th>Emisión</th>
+          <th>Vence</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Pagado</th>
+          <th class="text-end">Saldo</th>
+          <th>Estatus</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for c in cuentas %}
+        <tr>
+          <td class="fw-semibold">{{ c.folio }}</td>
+          <td>{{ c.proveedor.nombre if c.proveedor else '—' }}</td>
+          <td>
+            {{ c.origen }}
+            {% if c.id_venta %}<span class="text-muted small">#{{ c.id_venta }}</span>{% endif %}
+          </td>
+          <td>{{ c.fecha_emision }}</td>
+          <td>{{ c.fecha_vencimiento or '—' }}</td>
+          <td class="text-end">${{ '%.2f'|format(c.total|float) }}</td>
+          <td class="text-end">${{ '%.2f'|format(c.pagado) }}</td>
+          <td class="text-end fw-semibold">${{ '%.2f'|format(c.saldo|float) }}</td>
+          <td>
+            <span class="badge bg-{{
+              'success' if c.estatus == 'PAGADA' else
+              'warning text-dark' if c.estatus == 'PARCIAL' else
+              'danger' if c.estatus == 'CANCELADA' else 'secondary' }}">
+              {{ c.estatus }}
+            </span>
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('cxp.detalle', id=c.id) }}" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-eye"></i> Ver
+            </a>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="10" class="text-center text-muted py-4">
+          No hay cuentas por pagar registradas.
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

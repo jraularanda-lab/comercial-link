@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ proveedor.nombre }} · Comercial Link{% endblock %}
+{% block page_title %}Proveedor: {{ proveedor.nombre }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-12 col-lg-4">
+    <div class="cl-panel h-100">
+      <div class="cl-panel-title"><i class="bi bi-truck me-2"></i> Datos</div>
+      <p><b>Contacto:</b> {{ proveedor.contacto or '—' }}</p>
+      <p><b>Teléfono:</b> {{ proveedor.telefono or '—' }}</p>
+      <p><b>Email:</b> {{ proveedor.email or '—' }}</p>
+      <p><b>RFC:</b> {{ proveedor.rfc or '—' }}</p>
+      <p><b>Días crédito:</b> {{ proveedor.dias_credito or 0 }}</p>
+      <p>
+        <b>Estado:</b>
+        {% if proveedor.activo %}
+          <span class="badge bg-success">Activo</span>
+        {% else %}
+          <span class="badge bg-secondary">Inactivo</span>
+        {% endif %}
+      </p>
+      <a href="{{ url_for('proveedores.editar', id=proveedor.id) }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-pencil"></i> Editar
+      </a>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="cl-panel mb-3">
+      <div class="cl-panel-title d-flex align-items-center">
+        <i class="bi bi-wallet2 me-2"></i> Cuentas por pagar
+        <span class="ms-auto badge bg-danger">Saldo: ${{ '%.2f'|format(saldo_total) }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover">
+          <thead>
+            <tr>
+              <th>Folio</th><th>Emisión</th><th>Vence</th>
+              <th class="text-end">Total</th><th class="text-end">Saldo</th>
+              <th>Estatus</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for c in cuentas %}
+            <tr>
+              <td class="fw-semibold">{{ c.folio }}</td>
+              <td>{{ c.fecha_emision }}</td>
+              <td>{{ c.fecha_vencimiento or '—' }}</td>
+              <td class="text-end">${{ '%.2f'|format(c.total|float) }}</td>
+              <td class="text-end">${{ '%.2f'|format(c.saldo|float) }}</td>
+              <td>
+                <span class="badge bg-{{
+                  'success' if c.estatus == 'PAGADA' else
+                  'warning text-dark' if c.estatus == 'PARCIAL' else
+                  'danger' if c.estatus == 'CANCELADA' else 'secondary' }}">
+                  {{ c.estatus }}
+                </span>
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('cxp.detalle', id=c.id) }}" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-eye"></i>
+                </a>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="text-center text-muted">Sin CxP</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cl-panel">
+      <div class="cl-panel-title"><i class="bi bi-tags me-2"></i> Productos con costo asignado</div>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>SKU</th><th>Producto</th>
+              <th class="text-end">Costo actual</th>
+              <th class="text-end">Anterior</th>
+              <th>Principal</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for pp in productos_prov %}
+            <tr>
+              <td>{{ pp.producto.sku if pp.producto else '—' }}</td>
+              <td>{{ pp.producto.nombre if pp.producto else '—' }}</td>
+              <td class="text-end">${{ '%.2f'|format(pp.costo_actual|float) }}</td>
+              <td class="text-end">${{ '%.2f'|format(pp.costo_anterior|float) if pp.costo_anterior else '—' }}</td>
+              <td>{% if pp.es_principal %}<span class="badge bg-primary">★</span>{% endif %}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-center text-muted">Sin productos asociados</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<a href="{{ url_for('proveedores.index') }}" class="btn btn-outline-secondary mt-3">
+  <i class="bi bi-arrow-left"></i> Volver
+</a>
+{% endblock %}

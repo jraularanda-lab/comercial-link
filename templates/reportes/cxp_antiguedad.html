@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Antigüedad de saldos · Comercial Link{% endblock %}
+{% block page_title %}Antigüedad de saldos CxP{% endblock %}
+
+{% block content %}
+<div class="cl-panel">
+  <div class="cl-panel-title">
+    <i class="bi bi-bar-chart-steps"></i> Saldos pendientes por rango de días
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Rango (días desde emisión)</th>
+          <th class="text-end">Saldo pendiente</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for k, v in buckets.items() %}
+        <tr>
+          <td>
+            {% if k == '0-30' %}<span class="badge bg-success">0 – 30</span>
+            {% elif k == '31-60' %}<span class="badge bg-warning text-dark">31 – 60</span>
+            {% elif k == '61-90' %}<span class="badge bg-orange text-dark">61 – 90</span>
+            {% else %}<span class="badge bg-danger">+90</span>{% endif %}
+          </td>
+          <td class="text-end fw-semibold">${{ '%.2f'|format(v) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="table-light">
+          <th>Total pendiente</th>
+          <th class="text-end">
+            ${{ '%.2f'|format(buckets.values()|sum) }}
+          </th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <p class="text-muted small mb-0">
+    Solo se consideran cuentas con estatus <b>PENDIENTE</b> o <b>PARCIAL</b>.
+  </p>
+</div>
+{% endblock %}
