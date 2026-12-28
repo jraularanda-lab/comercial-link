@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Nueva CxP · Comercial Link{% endblock %}
+{% block page_title %}Nueva Cuenta por Pagar{% endblock %}
+
+{% block content %}
+<form method="post" id="cxpForm">
+
+  <!-- Datos generales -->
+  <div class="cl-panel mb-3">
+    <div class="cl-panel-title"><i class="bi bi-wallet2 me-2"></i> Datos generales</div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Proveedor *</label>
+        <select name="id_proveedor" class="form-select" required>
+          <option value="">Selecciona…</option>
+          {% for p in proveedores %}
+            <option value="{{ p.id }}">{{ p.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Observaciones</label>
+        <input type="text" name="observaciones" class="form-control"
+               placeholder="Ej. Pago de ventas + inventario">
+      </div>
+      <div class="col-md-3 d-flex align-items-end">
+        <div class="text-end w-100">
+          <div class="text-muted small">Total a pagar</div>
+          <div class="fs-4 fw-bold text-success" id="totalLive">$0.00</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros de ventas -->
+  <div class="cl-panel mb-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small text-muted mb-1">Buscar por SKU o nombre</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Ej. C-5601">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Ventas desde</label>
+        <input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Hasta</label>
+        <input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
+        <a href="{{ url_for('cxp.nueva') }}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tabla concentrada tipo Excel -->
+  <div class="cl-panel">
+    <div class="cl-panel-title d-flex align-items-center">
+      <i class="bi bi-table me-2"></i> Resumen por Producto (Ventas + Inventario)
+      <span class="badge bg-secondary ms-2">{{ filas|length }} productos</span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle" id="tablaResumen">
+        <thead class="table-light">
+          <tr>
+            <th>Modelo (SKU)</th>
+            <th>Descripción</th>
+            <th class="text-end">P. Lista</th>
+            <th class="text-end">Costo</th>
+            <th class="text-end bg-warning bg-opacity-25">Consignada (Inv)</th>
+            <th class="text-end bg-success bg-opacity-25">Vendidos</th>
+            <th class="text-end" style="width: 130px; background: #fff3cd;">Cant. a Pagar</th>
+            <th class="text-end" style="width: 130px;">Costo Unit.</th>
+            <th class="text-end" style="width: 120px;">Importe</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for f in filas %}
+          {% set p = f.producto %}
+          <tr class="fila-producto" data-pid="{{ p.id }}">
+            <td class="fw-semibold text-primary" style="cursor:pointer;" data-bs-toggle="modal" data-bs-target="#modalVentas{{ p.id }}">
+              {{ p.sku }}
+              {% if f.vendidos > 0 %}
+                <i class="bi bi-box-arrow-up-right ms-1 small" title="Ver ventas"></i>
+              {% endif %}
+            </td>
+            <td>{{ p.nombre }}</td>
+            <td class="text-end">${{ '%.2f'|format(f.precio_lista) }}</td>
+            <td class="text-end fw-semibold">${{ '%.2f'|format(f.costo) }}</td>
+            <td class="text-end bg-warning bg-opacity-10 fw-bold">{{ f.consignada }}</td>
+            <td class="text-end bg-success bg-opacity-10 fw-bold">
+              {% if f.vendidos > 0 %}
+                <a href="#" data-bs-toggle="modal" data-bs-target="#modalVentas{{ p.id }}" class="text-decoration-none text-success">
+                  {{ f.vendidos }} <i class="bi bi-search small"></i>
+                </a>
+              {% else %}
+                0
+              {% endif %}
+            </td>
+            <td>
+              <input type="number" min="0" step="1"
+                     name="cantidad" value="0"
+                     class="form-control form-control-sm text-end cant-input"
+                     {% if f.vendidos == 0 and f.consignada == 0 %}disabled{% endif %}>
+              <input type="hidden" name="id_producto" value="{{ p.id }}" class="h-prod" disabled>
+              <input type="hidden" name="costo" value="{{ '%.2f'|format(f.costo) }}" class="h-costo" disabled>
+              <input type="hidden" name="origen" value="{% if f.vendidos > 0 %}VENTA{% else %}INVENTARIO{% endif %}" class="h-origen" disabled>
+              <input type="hidden" name="ref_id" value="" class="h-ref" disabled>
+            </td>
+            <td>
+              <input type="number" min="0" step="0.01" name="costo_manual" value="{{ '%.2f'|format(f.costo) }}"
+                     class="form-control form-control-sm text-end costo-input">
+            </td>
+            <td class="text-end fw-bold importe-cell">$0.00</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="text-center text-muted py-4">No hay productos que coincidan.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="text-muted small">
+      💡 Escribe la cantidad a pagar en la columna amarilla. Da clic en el <b>SKU</b> o en los <b>Vendidos</b> (en verde) para ver el desglose de notas de venta.
+    </div>
+  </div>
+
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary"><i class="bi bi-check2"></i> Guardar CxP</button>
+    <a href="{{ url_for('cxp.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+
+<!-- ============ MODALES DE VENTAS POR PRODUCTO ============ -->
+{% for f in filas %}
+  {% set p = f.producto %}
+  <div class="modal fade" id="modalVentas{{ p.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-cart-check me-2"></i> Ventas de: {{ p.sku }} — {{ p.nombre }}
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-0">
+          {% if f.ventas %}
+          <table class="table table-sm table-striped mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Fecha</th>
+                <th>Folio Venta</th>
+                <th>Cliente</th>
+                <th class="text-end">Cant.</th>
+                <th class="text-end">Precio Venta</th>
+              </tr>
+            </thead>
+            <tbody>
+            {% for v in f.ventas %}
+              <tr>
+                <td>{{ v.fecha }}</td>
+                <td class="fw-semibold">{{ v.folio }}</td>
+                <td>{{ v.cliente }}</td>
+                <td class="text-end fw-bold">{{ v.cantidad }}</td>
+                <td class="text-end">${{ '%.2f'|format(v.precio_unitario) }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot class="table-light">
+              <tr>
+                <th colspan="3" class="text-end">Total vendido:</th>
+                <th class="text-end">{{ f.vendidos }}</th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+          {% else %}
+            <div class="p-4 text-center text-muted">No hay ventas registradas para este producto en el rango seleccionado.</div>
+          {% endif %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-outline-primary" onclick="marcarTodo({{ p.id }}, {{ f.vendidos }})">
+            Pagar todos los vendidos ({{ f.vendidos }})
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endfor %}
+
+<script>
+(function() {
+  const totalLive = document.getElementById('totalLive');
+
+  function recalcRow(tr) {
+    const cantInput = tr.querySelector('.cant-input');
+    const costoInput = tr.querySelector('.costo-input');
+    const impCell = tr.querySelector('.importe-cell');
+    const hCant = tr.querySelector('.h-cant'); // maybe not present in this template
+    const hCosto = tr.querySelector('.h-costo');
+    const hProd = tr.querySelector('.h-prod');
+    const hOrig = tr.querySelector('.h-origen');
+    const hRef = tr.querySelector('.h-ref');
+
+    let cant = parseFloat(cantInput.value || 0);
+    const costo = parseFloat(costoInput.value || 0);
+    if (isNaN(cant)) cant = 0;
+
+    // Enable hidden inputs only if cant > 0
+    const activa = cant > 0;
+    if (hCosto) hCosto.disabled = !activa;
+    if (hProd) hProd.disabled = !activa;
+    if (hOrig) hOrig.disabled = !activa;
+    if (hRef) hRef.disabled = !activa;
+
+    // Update costo manual hidden (use current costo value)
+    if (hCosto) hCosto.value = costo.toFixed(2);
+
+    // Ensure cantidad hidden matches cant
+    let hCantEl = tr.querySelector('.h-cant');
+    if (!hCantEl) {
+      hCantEl = document.createElement('input');
+      hCantEl.type = 'hidden';
+      hCantEl.name = 'cantidad';
+      hCantEl.className = 'h-cant';
+      cantInput.parentNode.appendChild(hCantEl);
+    }
+    hCantEl.disabled = !activa;
+    hCantEl.value = cant;
+
+    const imp = cant * costo;
+    impCell.textContent = '$' + imp.toFixed(2);
+    return imp;
+  }
+
+  function recalcTotal() {
+    let t = 0;
+    document.querySelectorAll('.fila-producto').forEach(tr => {
+      t += recalcRow(tr);
+    });
+    totalLive.textContent = '$' + t.toFixed(2);
+  }
+
+  document.querySelectorAll('.fila-producto').forEach(tr => {
+    const cant = tr.querySelector('.cant-input');
+    const costo = tr.querySelector('.costo-input');
+    cant.addEventListener('input', recalcTotal);
+    costo.addEventListener('input', recalcTotal);
+    recalcRow(tr);
+  });
+
+  recalcTotal();
+
+  // Global function to set cantidad from modal
+  window.marcarTodo = function(pid, vendidos) {
+    const tr = document.querySelector(`tr.fila-producto[data-pid="${pid}"]`);
+    if (!tr) return;
+    const cantInput = tr.querySelector('.cant-input');
+    cantInput.value = vendidos;
+    cantInput.dispatchEvent(new Event('input'));
+    // close modal
+    const modalEl = document.getElementById(`modalVentas${pid}`);
+    if (modalEl) {
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      if (modal) modal.hide();
+    }
+  };
+
+  // Validación
+  document.getElementById('cxpForm').addEventListener('submit', (e) => {
+    const hay = Array.from(document.querySelectorAll('.cant-input')).some(i => parseFloat(i.value || 0) > 0);
+    if (!hay) {
+      e.preventDefault();
+      alert('Captura al menos una cantidad mayor a 0 antes de guardar.');
+    }
+  });
+})();
+</script>
+{% endblock %}

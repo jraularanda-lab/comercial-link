@@ -4,7 +4,7 @@
 
 {% block content %}
 
-<!-- KPIs generales -->
+<!-- ===================== KPIs generales ===================== -->
 <div class="row g-3 mb-4">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="kpi">
@@ -40,7 +40,7 @@
   </div>
 </div>
 
-<!-- KPIs CxP -->
+<!-- ===================== KPIs CxP ===================== -->
 <div class="row g-3 mb-4">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="kpi">
@@ -76,9 +76,11 @@
   </div>
 </div>
 
-<!-- Accesos rápidos -->
+<!-- ===================== Accesos rápidos ===================== -->
 <div class="cl-panel mb-4">
   <div class="cl-panel-title"><i class="bi bi-lightning-charge text-warning"></i> Accesos rápidos</div>
+
+  <!-- Fila 1: operación diaria -->
   <div class="row g-3">
     <div class="col-6 col-md-3">
       <a href="{{ url_for('ventas.nueva') }}" class="text-decoration-none">
@@ -114,11 +116,11 @@
     </div>
   </div>
 
-  <!-- Accesos CxP y Proveedores -->
-  <div class="row g-3 mt-2">
-    <div class="col-12 col-md-4">
+  <!-- Fila 2: CxP / Proveedores / Costos / Nueva CxP -->
+  <div class="row g-3 mt-1">
+    <div class="col-12 col-md-3">
       <a href="{{ url_for('cxp.index') }}" class="text-decoration-none">
-        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light h-100">
           <div class="kpi-icon danger"><i class="bi bi-wallet2"></i></div>
           <div>
             <div class="fw-semibold text-dark">Cuentas por Pagar</div>
@@ -128,25 +130,37 @@
         </div>
       </a>
     </div>
-    <div class="col-12 col-md-4">
-      <a href="{{ url_for('proveedores.index') }}" class="text-decoration-none">
-        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
-          <div class="kpi-icon success"><i class="bi bi-truck"></i></div>
+    <div class="col-12 col-md-3">
+      <a href="{{ url_for('cxp.nueva') }}" class="text-decoration-none">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light h-100">
+          <div class="kpi-icon primary"><i class="bi bi-plus-circle"></i></div>
           <div>
-            <div class="fw-semibold text-dark">Proveedores</div>
-            <div class="text-muted small">Alta, edición y saldos</div>
+            <div class="fw-semibold text-dark">Nueva CxP</div>
+            <div class="text-muted small">Captura manual</div>
           </div>
           <i class="bi bi-arrow-right ms-auto text-muted"></i>
         </div>
       </a>
     </div>
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-3">
+      <a href="{{ url_for('proveedores.index') }}" class="text-decoration-none">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light h-100">
+          <div class="kpi-icon success"><i class="bi bi-truck"></i></div>
+          <div>
+            <div class="fw-semibold text-dark">Proveedores</div>
+            <div class="text-muted small">Alta y saldos</div>
+          </div>
+          <i class="bi bi-arrow-right ms-auto text-muted"></i>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-md-3">
       <a href="{{ url_for('cxp.productos_costos') }}" class="text-decoration-none">
-        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
-          <div class="kpi-icon primary"><i class="bi bi-tags"></i></div>
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light h-100">
+          <div class="kpi-icon warning"><i class="bi bi-tags"></i></div>
           <div>
             <div class="fw-semibold text-dark">Costos por producto</div>
-            <div class="text-muted small">Proveedor y costo unitario</div>
+            <div class="text-muted small">Proveedor y costo</div>
           </div>
           <i class="bi bi-arrow-right ms-auto text-muted"></i>
         </div>
@@ -154,10 +168,11 @@
     </div>
   </div>
 
+  <!-- Fila 3: reportes -->
   <div class="row g-3 mt-1">
     <div class="col-12 col-md-6">
       <a href="{{ url_for('reportes.antiguedad') }}" class="text-decoration-none">
-        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light h-100">
           <div class="kpi-icon warning"><i class="bi bi-bar-chart-steps"></i></div>
           <div>
             <div class="fw-semibold text-dark">Antigüedad de saldos</div>
@@ -169,7 +184,7 @@
     </div>
     <div class="col-12 col-md-6">
       <a href="{{ url_for('reportes.index') }}" class="text-decoration-none">
-        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light h-100">
           <div class="kpi-icon primary"><i class="bi bi-graph-up-arrow"></i></div>
           <div>
             <div class="fw-semibold text-dark">Reportes generales</div>
@@ -182,7 +197,7 @@
   </div>
 </div>
 
-<!-- Panel CxP recientes -->
+<!-- ===================== Panel CxP recientes ===================== -->
 <div class="cl-panel">
   <div class="cl-panel-title d-flex align-items-center">
     <i class="bi bi-list-check me-2"></i> CxP pendientes recientes
@@ -194,9 +209,14 @@
     <table class="table table-sm table-hover align-middle">
       <thead>
         <tr>
-          <th>Folio</th><th>Proveedor</th><th>Emisión</th><th>Vence</th>
-          <th class="text-end">Total</th><th class="text-end">Saldo</th>
-          <th>Estatus</th><th></th>
+          <th>Folio</th>
+          <th>Proveedor</th>
+          <th>Emisión</th>
+          <th>Vence</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Saldo</th>
+          <th>Estatus</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -228,9 +248,11 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="8" class="text-center text-muted py-4">
-          No hay cuentas por pagar pendientes.
-        </td></tr>
+        <tr>
+          <td colspan="8" class="text-center text-muted py-4">
+            No hay cuentas por pagar pendientes.
+          </td>
+        </tr>
       {% endfor %}
       </tbody>
     </table>
