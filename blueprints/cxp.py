@@ -138,7 +138,7 @@ def nueva():
         for idx, pid in enumerate(id_prods):
             try:
                 pid_int = int(pid)
-                cant = int(cantidades[idx] or 0)
+                cant = int(float(cantidades[idx] or 0))
                 costo = float(costos[idx] or 0)
             except (TypeError, ValueError, IndexError):
                 continue
