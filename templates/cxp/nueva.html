@@ -3,6 +3,30 @@
 {% block page_title %}Nueva Cuenta por Pagar{% endblock %}
 
 {% block content %}
+
+<!-- ============ Filtros (FUERA del form POST) ============ -->
+<div class="cl-panel mb-3">
+  <form method="get" action="{{ url_for('cxp.nueva') }}" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small text-muted mb-1">Buscar por SKU o nombre</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Ej. C-5601">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Ventas desde</label>
+      <input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Hasta</label>
+      <input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
+      <a href="{{ url_for('cxp.nueva') }}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+    </div>
+  </form>
+</div>
+
+<!-- ============ Formulario POST principal ============ -->
 <form method="post" action="{{ url_for('cxp.nueva') }}" id="cxpForm">
 
   <!-- Datos generales -->
@@ -30,28 +54,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Filtros -->
-  <div class="cl-panel mb-3">
-    <form method="get" class="row g-2 align-items-end">
-      <div class="col-md-4">
-        <label class="form-label small text-muted mb-1">Buscar por SKU o nombre</label>
-        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Ej. C-5601">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label small text-muted mb-1">Ventas desde</label>
-        <input type="date" name="desde" value="{{ desde }}" class="form-control form-control-sm">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label small text-muted mb-1">Hasta</label>
-        <input type="date" name="hasta" value="{{ hasta }}" class="form-control form-control-sm">
-      </div>
-      <div class="col-md-2 d-flex gap-1">
-        <button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
-        <a href="{{ url_for('cxp.nueva') }}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
-      </div>
-    </form>
   </div>
 
   <!-- Tabla agrupada -->
@@ -109,7 +111,6 @@
                      class="form-control form-control-sm text-end costo-input">
             </td>
             <td class="text-end fw-bold importe-cell">$0.00</td>
-            <!-- hidden siempre habilitados -->
             <input type="hidden" name="id_producto" value="{{ p.id }}">
             <input type="hidden" name="origen" value="{% if f.vendidos > 0 %}VENTA{% else %}INVENTARIO{% endif %}">
           </tr>
@@ -144,8 +145,10 @@
           {% if f.ventas %}
           <table class="table table-sm table-striped mb-0">
             <thead class="table-light">
-              <tr><th>Fecha</th><th>Folio</th><th>Cliente</th>
-                  <th class="text-end">Cant.</th><th class="text-end">Precio</th></tr>
+              <tr>
+                <th>Fecha</th><th>Folio</th><th>Cliente</th>
+                <th class="text-end">Cant.</th><th class="text-end">Precio</th>
+              </tr>
             </thead>
             <tbody>
             {% for v in f.ventas %}
